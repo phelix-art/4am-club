@@ -10,7 +10,7 @@ The club's web app: members create an account, get the WhatsApp community link, 
 
 ### 1. Supabase
 1. Sign up at https://supabase.com and create a new project. Pick the region closest to your members, and save the database password somewhere safe.
-2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and press **Run**. It creates the tables, the security rules, 4 sample merch items and today's devotion.
+2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and press **Run**. (It includes the table grants that newer Supabase projects need; they are also in `supabase/grants.sql`.) It creates the tables, the security rules, 4 sample merch items and today's devotion.
 3. Open **Project Settings → API** (or **Connect**). Keep this tab open: you need the **Project URL** and the **anon public** key in step 2.
    Never put the **service_role** key anywhere in this app, in Vercel, or in a chat.
 
