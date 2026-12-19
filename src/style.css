@@ -7,13 +7,18 @@ h1{font-size:clamp(34px,5.5vw,52px)}h2{font-size:clamp(26px,3.6vw,36px)}h3{font-
 p{margin:0 0 1em}a{color:var(--red2)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
 .band{padding-block:clamp(28px,4vw,56px)}
-header{position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
-header img{height:34px;width:auto}
-nav{display:flex;gap:4px;overflow-x:auto;flex:1}
-nav a{flex:none;color:var(--mute);text-decoration:none;padding:10px 14px;min-height:44px;display:flex;align-items:center;font-weight:600;border-bottom:2px solid transparent}
-nav a.on{color:var(--ink);border-color:var(--red)}
-nav a[hidden]{display:none}
+header{position:sticky;top:0;z-index:10;background:#000;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;position:relative}
+header img{height:34px;width:auto;display:block}
+header .who{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-btn{background:transparent;border:1px solid #444;color:var(--ink);width:44px;height:44px;padding:0;flex:none}
+.menu-btn[aria-expanded=true]{border-color:var(--red);color:var(--red2)}
+nav{position:absolute;top:100%;right:max(16px,4vw);width:min(280px,calc(100vw - 32px));background:#0b0b0b;border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;padding:6px 0}
+nav[hidden],nav [hidden]{display:none}
+nav a,nav .navbtn{color:var(--ink);text-decoration:none;padding:12px 18px;min-height:48px;display:flex;align-items:center;font:600 16px Barlow,sans-serif;border:0;border-left:3px solid transparent;background:transparent;border-radius:0;justify-content:flex-start;width:100%}
+nav a:hover,nav .navbtn:hover{background:#161616}
+nav a.on{border-left-color:var(--red)}
+nav .navbtn{border-top:1px solid var(--line);color:var(--mute);margin-top:4px}
 .who{font-size:14px;color:var(--mute)}
 button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:10px 18px;border-radius:2px;border:1px solid var(--ink);background:var(--ink);color:#000;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button.red,.btn.red{background:var(--red);border-color:var(--red);color:#fff}

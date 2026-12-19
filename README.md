@@ -31,11 +31,8 @@ This makes the confirmation and password-reset emails open your site.
 
 ### 4. Make yourself admin
 1. Create an account on your live site and confirm your email.
-2. In Supabase **SQL Editor**, run (with your email):
-   ```sql
-   update public.profiles set is_admin = true where email = 'you@example.com';
-   ```
-3. Refresh the site. An **Admin** tab appears.
+2. In Supabase **SQL Editor**, paste `supabase/make-admin.sql`, put your email on the marked line, and press **Run**. The table it shows should list your email with `is_admin` = true.
+3. Refresh the site. **Admin** appears in the menu (top right).
 
 ### 5. Fill in the club's details
 In **Admin → Settings**, add the WhatsApp community link, the private group link, your Mobile Money number and name, and the application fee. Then replace the sample merch and post devotions.

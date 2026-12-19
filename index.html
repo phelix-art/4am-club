@@ -14,14 +14,16 @@
 <body>
 <header><div class="wrap">
   <a href="#home" aria-label="4 AM home"><img src="/logo.png" alt="4 AM"></a>
-  <nav id="nav">
+  <span class="who" id="who">Loading…</span>
+  <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <nav id="nav" hidden>
     <a href="#home" data-v="home">Home</a>
     <a href="#shop" data-v="shop">Merch</a>
     <a href="#membership" data-v="membership">Private membership</a>
     <a href="#devotion" data-v="devotion">Daily devotion</a>
     <a href="#admin" data-v="admin" hidden>Admin</a>
+    <button class="navbtn" id="auth-btn" hidden>Sign in</button>
   </nav>
-  <span class="who" id="who">Loading…</span><button class="ghost sm" id="auth-btn" hidden>Sign in</button>
 </div></header>
 
 <main>

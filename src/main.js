@@ -330,7 +330,10 @@ document.addEventListener('click', async e => {
   if (d.ddel && await run(t, () => sb.from('devotions').delete().eq('day', d.ddel), 'Devotion deleted')) await reload();
   if (d.ndel && await run(t, () => sb.from('notices').delete().eq('id', d.ndel), 'Notice deleted')) await reload();
 });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !S.recovering) closeOv(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); if (!S.recovering) closeOv(); } });
+function setMenu(open) { $('#nav').hidden = !open; $('#menu-btn').setAttribute('aria-expanded', String(open)); }
+$('#menu-btn').addEventListener('click', e => { e.stopPropagation(); setMenu($('#nav').hidden); });
+document.addEventListener('click', e => { if (!e.target.closest('#nav,#menu-btn')) setMenu(false); else if (e.target.closest('#nav a,#nav button')) setMenu(false); });
 
 function openCheckout() {
   const l = cartLines(), tot = l.reduce((a, c) => a + c.qty * c.item.price, 0);
@@ -341,6 +344,7 @@ function openCheckout() {
 /* ---------- boot ---------- */
 $('#fd-date').value = today();
 $('#nav').addEventListener('click', () => ls.set('4am-seen-orders', Date.now()));
+$('#nav').hidden = true;
 renderAll();
 if (sb) {
   sb.auth.onAuthStateChange((event, session) => {

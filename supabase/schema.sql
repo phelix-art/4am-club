@@ -198,9 +198,13 @@ grant execute on function public.place_order(jsonb, text) to authenticated;
 grant execute on function public.apply_membership(text) to authenticated;
 grant execute on function public.get_private_link() to authenticated;
 
--- Admins edit profiles' admin flag only from the SQL Editor, never from the site.
--- Make yourself admin after you sign up on the site (replace the email):
---   update public.profiles set is_admin = true where email = 'you@example.com';
+-- Give a profile to anyone who signed up before this script ran.
+insert into public.profiles (id, full_name, phone, email)
+select id, coalesce(raw_user_meta_data->>'full_name',''), coalesce(raw_user_meta_data->>'phone',''), email from auth.users
+on conflict (id) do nothing;
+
+-- Admins are set only from the SQL Editor, never from the site.
+-- Make yourself admin after you sign up on the site: see supabase/make-admin.sql
 
 -- ---------- sample content (delete or edit in the Admin tab) ----------
 insert into public.merch (name, price, kind, color, sizes, description, sort)
