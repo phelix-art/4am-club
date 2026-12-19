@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 AM club</title>
+<meta name="description" content="Join the 4 AM club: community, merch, private membership and a daily devotional.">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a href="#home" aria-label="4 AM home"><img src="/logo.png" alt="4 AM"></a>
+  <nav id="nav">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#shop" data-v="shop">Merch</a>
+    <a href="#membership" data-v="membership">Private membership</a>
+    <a href="#devotion" data-v="devotion">Daily devotion</a>
+    <a href="#admin" data-v="admin" hidden>Admin</a>
+  </nav>
+  <span class="who" id="who">Loading…</span><button class="ghost sm" id="auth-btn" hidden>Sign in</button>
+</div></header>
+
+<main>
+<!-- HOME -->
+<section class="view" id="v-home">
+  <div class="hero band"><div class="wrap">
+    <div>
+      <h1 id="h-title">Rise with the 4 AM club</h1>
+      <p class="lede" id="h-lede">Create your account to join the WhatsApp community, wear the club's merch, and start each day with the devotional.</p>
+      <div class="steps" id="steps"></div>
+      <div class="row" id="h-cta"></div>
+    </div>
+    <svg class="art" viewBox="0 0 400 400" role="img" aria-label="Sunrise over hills at 4 AM">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050505"/><stop offset="1" stop-color="#3a0408"/></linearGradient>
+        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a52"/><stop offset="1" stop-color="#b0000c"/></linearGradient>
+        <clipPath id="c"><rect width="400" height="400"/></clipPath>
+      </defs>
+      <g clip-path="url(#c)">
+        <rect width="400" height="400" fill="url(#sky)"/>
+        <g fill="#fff" opacity=".7"><circle cx="60" cy="50" r="1.6"/><circle cx="140" cy="90" r="1.2"/><circle cx="300" cy="40" r="1.8"/><circle cx="350" cy="120" r="1.1"/><circle cx="220" cy="70" r="1.3"/><circle cx="30" cy="150" r="1"/></g>
+        <circle class="sun" cx="200" cy="300" r="92" fill="url(#sun)"/>
+        <path d="M0 300 L90 210 L150 262 L210 190 L290 270 L340 232 L400 280 V400 H0Z" fill="#1c1c1c"/>
+        <path d="M210 190 L290 270 L250 270Z M90 210 L150 262 L120 262Z" fill="#2c2c2c"/>
+        <path d="M0 340 L70 290 L160 336 L250 286 L330 330 L400 300 V400 H0Z" fill="#0d0d0d"/>
+        <path d="M150 400 L232 300 L246 316 L178 400Z" fill="#e0101f"/>
+        <path d="M120 400 L232 272 L352 400 H318 L232 304 L150 400Z" fill="#fff"/>
+        <text x="20" y="380" fill="#fff" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="22">04:00</text>
+      </g>
+    </svg>
+  </div></div>
+  <div class="band" style="background:#0b0b0b"><div class="wrap split">
+    <div id="acct-box"></div>
+    <div>
+      <h2>Notices</h2>
+      <div id="notices"></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- SHOP -->
+<section class="view" id="v-shop">
+  <div class="band"><div class="wrap">
+    <h2>Club merch</h2>
+    <p class="mute">Order any item to support the club. Buying at least one piece is part of joining private membership.</p>
+    <div class="shop" id="shop"></div>
+    <h3 style="margin-top:36px">Your orders</h3>
+    <div id="myorders"></div>
+  </div></div>
+  <div class="cartbar"><div class="wrap">
+    <span id="cartsum">Cart is empty</span>
+    <div class="row"><button class="ghost sm" id="cart-clear">Clear</button><button class="red" id="checkout" disabled>Check out</button></div>
+  </div></div>
+</section>
+
+<!-- MEMBERSHIP -->
+<section class="view" id="v-membership">
+  <div class="band"><div class="wrap split">
+    <div>
+      <h2>Join private membership</h2>
+      <p>Private members get the link to the club's private WhatsApp group chat. To join you need:</p>
+      <div class="req" id="req"></div>
+      <div id="m-action"></div>
+    </div>
+    <div class="panel" id="m-status"></div>
+  </div></div>
+</section>
+
+<!-- DEVOTION -->
+<section class="view" id="v-devotion">
+  <div class="band"><div class="wrap split" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+    <article class="devo" id="devo"></article>
+    <aside><h3>Recent devotions</h3><div class="arch" id="arch"></div></aside>
+  </div></div>
+</section>
+
+<!-- ADMIN -->
+<section class="view" id="v-admin">
+  <div class="band"><div class="wrap">
+    <h2>Admin</h2>
+    <div class="subnav" id="asub">
+      <button class="ghost sm on" data-a="members">Members</button>
+      <button class="ghost sm" data-a="orders">Orders</button>
+      <button class="ghost sm" data-a="merch">Merch</button>
+      <button class="ghost sm" data-a="devos">Devotions</button>
+      <button class="ghost sm" data-a="notes">Notices</button>
+      <button class="ghost sm" data-a="settings">Settings</button>
+    </div>
+
+    <div class="apane on" id="a-members"><div class="scroll"><table class="stack" id="t-members"></table></div></div>
+    <div class="apane" id="a-orders"><div class="scroll"><table class="stack" id="t-orders"></table></div></div>
+
+    <div class="apane" id="a-merch"><div class="split">
+      <form class="panel" id="f-merch">
+        <h3 id="fm-h">Add an item</h3>
+        <input type="hidden" id="fm-id">
+        <label>Name<input id="fm-name" required maxlength="60"></label>
+        <div class="grid2">
+          <label>Price (USD)<input id="fm-price" type="number" min="0" step="0.01" required></label>
+          <label>Kind<select id="fm-kind"><option value="tee">T-shirt</option><option value="hoodie">Hoodie</option><option value="cap">Cap</option><option value="tote">Tote bag</option></select></label>
+          <label>Colour<select id="fm-color"><option value="#111">Black</option><option value="#f2f2f2">White</option><option value="#c8101c">Red</option><option value="#555">Grey</option></select></label>
+          <label>Sizes (comma separated, blank for one size)<input id="fm-sizes" placeholder="S, M, L, XL"></label>
+          <label>Display order<input id="fm-sort" type="number" step="1" value="0"></label>
+        </div>
+        <label>Description<input id="fm-desc" maxlength="140"></label>
+        <label><input type="checkbox" id="fm-out" style="width:auto;min-height:0"> Sold out</label>
+        <div class="row"><button class="red" type="submit">Save item</button><button class="ghost" type="button" id="fm-reset">New item</button></div>
+      </form>
+      <div id="l-merch"></div>
+    </div></div>
+
+    <div class="apane" id="a-devos"><div class="split">
+      <form class="panel" id="f-devo">
+        <h3>Post a devotion</h3>
+        <div class="grid2">
+          <label>Date<input id="fd-date" type="date" required></label>
+          <label>Title<input id="fd-title" required maxlength="90"></label>
+          <label>Scripture reference<input id="fd-ref" placeholder="Psalm 5:3"></label>
+        </div>
+        <label>Scripture text<textarea id="fd-verse" style="min-height:70px"></textarea></label>
+        <label>Reflection<textarea id="fd-body" required></textarea></label>
+        <label>Prayer<textarea id="fd-prayer" style="min-height:70px"></textarea></label>
+        <button class="red" type="submit">Publish devotion</button>
+        <p class="small mute" style="margin-top:10px">Posting on a date that already has one replaces it.</p>
+      </form>
+      <div id="l-devos"></div>
+    </div></div>
+
+    <div class="apane" id="a-notes"><div class="split">
+      <form class="panel" id="f-note">
+        <h3>Send a notice to everyone</h3>
+        <label>Title<input id="fn-title" required maxlength="80"></label>
+        <label>Message<textarea id="fn-body" required></textarea></label>
+        <button class="red" type="submit">Post notice</button>
+      </form>
+      <div id="l-notes"></div>
+    </div></div>
+
+    <div class="apane" id="a-settings">
+      <form class="panel" id="f-set" style="max-width:720px">
+        <h3>Links and payment details</h3>
+        <label>WhatsApp community link (shown to everyone with an account)<input id="fs-comm" type="url" placeholder="https://chat.whatsapp.com/…"></label>
+        <label>Private WhatsApp group link (sent only to approved members)<input id="fs-priv" type="url" placeholder="https://chat.whatsapp.com/…"></label>
+        <div class="grid2">
+          <label>Application fee (USD)<input id="fs-fee" type="number" min="0" step="0.01"></label>
+          <label>Mobile Money number<input id="fs-momo"></label>
+          <label>Mobile Money account name<input id="fs-momoname"></label>
+        </div>
+        <label>Payment note shown at checkout<input id="fs-paynote" placeholder="Use your name as the payment reference"></label>
+        <button class="red" type="submit">Save settings</button>
+      </form>
+    </div>
+  </div></div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">4 AM club · Payments are made by Mobile Money and confirmed by an admin.</div></footer>
+
+<div class="overlay" id="ov"><div class="panel" id="ov-body"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+</body>
+</html>

@@ -1,0 +1,53 @@
+# 4 AM club
+
+The club's web app: members create an account, get the WhatsApp community link, order merch, apply for private membership (application fee plus at least one merch order) and read the daily devotion. Admins confirm payments, approve members, and manage merch, devotions, notices and links.
+
+- Frontend: plain JavaScript built with Vite, hosted on Vercel.
+- Backend: Supabase (login, database and security rules). All rules live in `supabase/schema.sql`.
+- Payments: members pay by Mobile Money and enter the transaction ID; an admin confirms it in the Admin tab.
+
+## Setup (about 15 minutes)
+
+### 1. Supabase
+1. Sign up at https://supabase.com and create a new project. Pick the region closest to your members, and save the database password somewhere safe.
+2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and press **Run**. It creates the tables, the security rules, 4 sample merch items and today's devotion.
+3. Open **Project Settings → API** (or **Connect**). Keep this tab open: you need the **Project URL** and the **anon public** key in step 2.
+   Never put the **service_role** key anywhere in this app, in Vercel, or in a chat.
+
+### 2. Vercel
+1. Sign up at https://vercel.com with your GitHub account.
+2. **Add New → Project**, choose this repository and press **Import**.
+3. Before deploying, open **Environment Variables** and add:
+   - `VITE_SUPABASE_URL` = the Project URL
+   - `VITE_SUPABASE_ANON_KEY` = the anon public key
+4. Press **Deploy**. Vercel gives you a link like `https://4am-club.vercel.app`.
+
+### 3. Connect the two
+In Supabase, open **Authentication → URL Configuration**:
+- **Site URL**: your Vercel link.
+- **Redirect URLs**: add your Vercel link too.
+
+This makes the confirmation and password-reset emails open your site.
+
+### 4. Make yourself admin
+1. Create an account on your live site and confirm your email.
+2. In Supabase **SQL Editor**, run (with your email):
+   ```sql
+   update public.profiles set is_admin = true where email = 'you@example.com';
+   ```
+3. Refresh the site. An **Admin** tab appears.
+
+### 5. Fill in the club's details
+In **Admin → Settings**, add the WhatsApp community link, the private group link, your Mobile Money number and name, and the application fee. Then replace the sample merch and post devotions.
+
+## Good to know
+- **Confirmation emails:** Supabase's built-in email service only sends a few emails an hour. Before launch, either add your own SMTP (Authentication → Emails → SMTP settings, for example with Resend or Brevo) or turn off "Confirm email" under Authentication → Sign In / Providers.
+- **Security:** members can't change prices, mark their own orders paid, approve themselves or read the private group link. The database enforces all of this, not just the page.
+- **Free plans:** Supabase pauses free projects after a week with no activity. Opening the dashboard wakes it.
+
+## Local development
+```bash
+cp .env.example .env.local   # then fill in the two values
+npm install
+npm run dev
+```
