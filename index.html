@@ -18,6 +18,7 @@
   <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   <nav id="nav" hidden>
     <a href="#home" data-v="home">Home</a>
+    <a href="#checkin" data-v="checkin">Morning check-in</a>
     <a href="#shop" data-v="shop">Merch</a>
     <a href="#membership" data-v="membership">Private membership</a>
     <a href="#devotion" data-v="devotion">Daily devotion</a>
@@ -64,6 +65,18 @@
   </div></div>
 </section>
 
+<!-- CHECK-IN -->
+<section class="view" id="v-checkin">
+  <div class="band"><div class="wrap ci">
+    <div>
+      <p class="mute" id="ci-date"></p>
+      <h1 id="ci-title">Good morning</h1>
+      <div id="ci-main"></div>
+    </div>
+    <aside class="panel" id="ci-side"></aside>
+  </div></div>
+</section>
+
 <!-- SHOP -->
 <section class="view" id="v-shop">
   <div class="band"><div class="wrap">
@@ -105,15 +118,29 @@
   <div class="band"><div class="wrap">
     <h2>Admin</h2>
     <div class="subnav" id="asub">
-      <button class="ghost sm on" data-a="members">Members</button>
+      <button class="ghost sm" data-a="members">Members</button>
       <button class="ghost sm" data-a="orders">Orders</button>
       <button class="ghost sm" data-a="merch">Merch</button>
       <button class="ghost sm" data-a="devos">Devotions</button>
       <button class="ghost sm" data-a="notes">Notices</button>
+      <button class="ghost sm" data-a="routine">Routine</button>
       <button class="ghost sm" data-a="settings">Settings</button>
     </div>
 
-    <div class="apane on" id="a-members"><div class="scroll"><table class="stack" id="t-members"></table></div></div>
+    <div class="apane on" id="a-checkins">
+      <div class="row" style="justify-content:space-between;margin-bottom:16px">
+        <label style="margin:0">Day<input id="dash-day" type="date"></label>
+        <button class="ghost sm" id="dash-refresh">Refresh</button>
+      </div>
+      <div class="stats" id="dash-stats"></div>
+      <h3 style="margin-top:28px">Check-ins, last 14 days</h3>
+      <div class="bars" id="dash-bars"></div>
+      <h3 style="margin-top:28px" id="dash-log-h">Log</h3>
+      <div class="scroll"><table class="stack" id="t-log"></table></div>
+      <h3 style="margin-top:28px">Not checked in</h3>
+      <p id="dash-missing" class="mute"></p>
+    </div>
+    <div class="apane" id="a-members"><div class="scroll"><table class="stack" id="t-members"></table></div></div>
     <div class="apane" id="a-orders"><div class="scroll"><table class="stack" id="t-orders"></table></div></div>
 
     <div class="apane" id="a-merch"><div class="split">
@@ -160,6 +187,19 @@
         <button class="red" type="submit">Post notice</button>
       </form>
       <div id="l-notes"></div>
+    </div></div>
+
+    <div class="apane" id="a-routine"><div class="split">
+      <form class="panel" id="f-routine">
+        <h3 id="fr-h">Add an activity</h3>
+        <input type="hidden" id="fr-id">
+        <label>Activity<input id="fr-title" required maxlength="80" placeholder="Exercise"></label>
+        <label>Position in the list<input id="fr-sort" type="number" step="1" value="10"></label>
+        <label><input type="checkbox" id="fr-active" checked style="width:auto;min-height:0"> On the daily checklist</label>
+        <div class="row"><button class="red" type="submit">Save activity</button><button class="ghost" type="button" id="fr-reset">New activity</button></div>
+        <p class="small mute" style="margin-top:10px">Changes apply from the next tick. Past logs keep the name the activity had when it was ticked.</p>
+      </form>
+      <div id="l-routine"></div>
     </div></div>
 
     <div class="apane" id="a-settings">

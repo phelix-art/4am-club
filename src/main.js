@@ -20,7 +20,8 @@ const S = {
   ready: false, session: null, me: null, admin: false,
   cfg: {}, privateLink: null, merch: [], devos: [], notes: [], myOrders: [], myApp: null,
   members: [], allOrders: [], apps: [], privSettings: {},
-  cart: ls.get('4am-cart', []), aTab: 'members', devoSel: null, recovering: false,
+  routine: [], routineAll: [], myCheckins: [], myTicks: [], dash: null,
+  cart: ls.get('4am-cart', []), aTab: 'checkins', devoSel: null, recovering: false,
 };
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3200); }
@@ -60,10 +61,107 @@ async function loadAdmin() {
   ]);
   S.members = p.data || []; S.allOrders = o.data || []; S.apps = a.data || []; S.privSettings = ps.data || {};
 }
-async function reload() { await loadPublic(); await loadMine(); await loadAdmin(); S.ready = true; renderAll(); }
+async function reload() { await Promise.all([loadPublic(), loadRoutine()]); await loadMine(); await loadMyCheckins(); await loadAdmin(); S.ready = true; renderAll(); if (S.admin) loadDash(); }
+
+/* ---------- morning check-in ---------- */
+const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
+const clock = t => t ? new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+const tickSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function streak(days, from) {
+  const set = new Set(days); let d = set.has(from) ? from : addDays(from, -1), n = 0;
+  while (set.has(d)) { n++; d = addDays(d, -1); }
+  return n;
+}
+async function fetchAll(q) {
+  const out = [];
+  for (let i = 0; ; i += 1000) { const r = await q().range(i, i + 999); if (r.error) throw r.error; out.push(...r.data); if (r.data.length < 1000) return out; }
+}
+async function loadRoutine() {
+  const r = await sb.from('routine_items').select('*').order('sort').order('created_at');
+  S.routineAll = r.data || []; S.routine = S.routineAll.filter(x => x.active);
+}
+async function loadMyCheckins() {
+  const uid = S.session?.user?.id; S.myCheckins = []; S.myTicks = [];
+  if (!uid) return;
+  const t = today();
+  const [c, i] = await Promise.all([
+    sb.from('checkins').select('*').eq('user_id', uid).gte('day', addDays(t, -60)).order('day', { ascending: false }),
+    sb.from('checkin_items').select('*').eq('user_id', uid).eq('day', t),
+  ]);
+  S.myCheckins = c.data || []; S.myTicks = i.data || [];
+}
+async function loadDash() {
+  if (!S.admin) return;
+  const day = $('#dash-day').value || today();
+  try {
+    const [c, i] = await Promise.all([
+      fetchAll(() => sb.from('checkins').select('*').gte('day', addDays(day, -60)).lte('day', day).order('day')),
+      fetchAll(() => sb.from('checkin_items').select('*').eq('day', day).order('done_at')),
+    ]);
+    S.dash = { day, checkins: c, ticks: i };
+  } catch (e) { S.dash = { day, checkins: [], ticks: [], error: errMsg(e) }; }
+  renderDash();
+}
+
+function renderCheckin() {
+  const t = today(), main = $('#ci-main'), side = $('#ci-side');
+  $('#ci-date').textContent = niceDate(t);
+  if (!S.session) { $('#ci-title').textContent = 'Morning check-in'; main.innerHTML = '<p>Members check in every morning, then tick off the daily routine.</p><a class="btn red" href="#home">Create an account or sign in</a>'; side.innerHTML = ''; return; }
+  const mine = S.myCheckins.find(c => c.day === t), name = (S.me?.full_name || '').split(' ')[0];
+  const done = new Map(S.myTicks.map(x => [x.item_id, x])), items = S.routine;
+  const n = items.filter(x => done.has(x.id)).length;
+  if (!mine) {
+    $('#ci-title').textContent = 'Good morning' + (name ? ', ' + name : '');
+    main.innerHTML = `<p class="lede">Check in to start today's routine. The time is recorded when you tap.</p><button class="red bigbtn" id="ci-go">Check in now</button>`;
+  } else {
+    $('#ci-title').textContent = n === items.length && items.length ? 'Routine complete' : 'Checked in at ' + clock(mine.checked_in_at);
+    main.innerHTML = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${n}"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
+      <p class="small mute">${n} of ${items.length} done · checked in at ${clock(mine.checked_in_at)}</p>
+      <div class="tasks">${items.map(x => { const d = done.get(x.id); return `<button class="task${d ? ' done' : ''}" data-tick="${esc(x.id)}" aria-pressed="${!!d}"><span class="box">${tickSvg}</span><span class="t">${esc(x.title)}</span><time>${d ? clock(d.done_at) : ''}</time></button>`; }).join('') || '<div class="empty">No routine set yet.</div>'}</div>`;
+  }
+  const days = S.myCheckins.map(c => c.day), st = streak(days, t), set = new Set(days);
+  const last = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
+  const avg = S.myCheckins.slice(0, 14).map(c => { const d = new Date(c.checked_in_at); return d.getHours() * 60 + d.getMinutes(); });
+  const am = avg.length ? Math.round(avg.reduce((a, b) => a + b, 0) / avg.length) : null;
+  side.innerHTML = `<h3>Your streak</h3><div class="big">${st} day${st === 1 ? '' : 's'}</div>
+    <div class="dots" aria-label="Last 14 days">${last.map(d => `<span class="${set.has(d) ? 'y' : d === t ? 'p' : ''}" title="${esc(niceDate(d))}${set.has(d) ? ': checked in' : ''}"></span>`).join('')}</div>
+    <p class="small mute">Last 14 days. Red means checked in.</p>
+    ${am !== null ? `<p>Usual check-in time: <b>${clock(new Date(2000, 0, 1, Math.floor(am / 60), am % 60))}</b></p>` : ''}`;
+}
+
+function renderDash() {
+  if (!S.admin || !S.dash) return;
+  const { day, checkins, ticks, error } = S.dash, members = S.members, items = S.routine;
+  const todays = checkins.filter(c => c.day === day), ids = new Set(todays.map(c => c.user_id));
+  const byUser = new Map(); for (const c of checkins) { if (!byUser.has(c.user_id)) byUser.set(c.user_id, []); byUser.get(c.user_id).push(c.day); }
+  const tickBy = new Map(); for (const x of ticks) { if (!tickBy.has(x.user_id)) tickBy.set(x.user_id, []); tickBy.get(x.user_id).push(x); }
+  const mins = todays.map(c => { const d = new Date(c.checked_in_at); return d.getHours() * 60 + d.getMinutes(); });
+  const avg = mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : null;
+  const full = todays.filter(c => items.length && (tickBy.get(c.user_id) || []).length >= items.length).length;
+  const comp = todays.length && items.length ? Math.round(ticks.length / (todays.length * items.length) * 100) : 0;
+  const pct = members.length ? Math.round(todays.length / members.length * 100) : 0;
+  $('#dash-stats').innerHTML = (error ? `<div><b>!</b><span>${esc(error)}</span></div>` : '') + [
+    [todays.length + ' / ' + members.length, `members checked in (${pct}%)`],
+    [avg === null ? '–' : clock(new Date(2000, 0, 1, Math.floor(avg / 60), avg % 60)), 'average check-in time'],
+    [comp + '%', 'of routine activities done'],
+    [full, 'finished the whole routine'],
+  ].map(s => `<div><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join('');
+  const last = Array.from({ length: 14 }, (_, i) => addDays(day, i - 13)), counts = last.map(d => checkins.filter(c => c.day === d).length), max = Math.max(1, ...counts);
+  $('#dash-bars').innerHTML = last.map((d, i) => { const [y, m, dd] = d.split('-').map(Number); return `<div class="${d === day ? 'sel' : ''}"><span>${new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span><i style="width:${counts[i] / max * 100}%"></i><b>${counts[i]}</b></div>`; }).join('');
+  $('#dash-log-h').textContent = 'Log for ' + niceDate(day);
+  const who = id => S.members.find(m => m.id === id) || {};
+  $('#t-log').innerHTML = `<thead><tr><th>Member</th><th>Checked in</th><th>Done</th><th>Activities</th><th>Streak</th></tr></thead><tbody>${todays.length ? todays.sort((a, b) => a.checked_in_at < b.checked_in_at ? -1 : 1).map(c => {
+    const tk = tickBy.get(c.user_id) || [];
+    return `<tr><td><b>${esc(who(c.user_id).full_name || 'Member')}</b><br><span class="small mute">${esc(who(c.user_id).phone || '')}</span></td><td>${clock(c.checked_in_at)}</td><td>${tk.length} / ${items.length}</td>
+      <td>${tk.map(x => esc(x.title) + ' <span class="mute">' + clock(x.done_at) + '</span>').join('<br>') || '<span class="mute">None yet</span>'}</td><td>${streak(byUser.get(c.user_id) || [], day)}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="mute">Nobody has checked in on this day.</td></tr>'}</tbody>`;
+  const miss = members.filter(m => !ids.has(m.id));
+  $('#dash-missing').textContent = miss.length ? miss.map(m => m.full_name || m.email || 'Member').join(', ') : 'Everyone checked in.';
+  $('#l-routine').innerHTML = (S.routineAll || []).map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b> ${x.active ? '' : '<span class="tag">Off</span>'}<br><span class="small mute">Position ${esc(x.sort)}</span></span><span class="row"><button class="ghost sm" data-redit="${esc(x.id)}">Edit</button><button class="ghost sm" data-rdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No activities yet.</div>';
+}
 
 /* ---------- routing ---------- */
-const views = ['home', 'shop', 'membership', 'devotion', 'admin'];
+const views = ['home', 'checkin', 'shop', 'membership', 'devotion', 'admin'];
 function route() {
   let v = (location.hash || '#home').slice(1);
   if (!views.includes(v) || (v === 'admin' && !S.admin)) v = 'home';
@@ -213,7 +311,7 @@ function fillSettings() {
   const c = S.cfg, set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v ?? ''; };
   set('#fs-comm', c.community_link); set('#fs-fee', c.fee ?? 10); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link);
 }
-function renderAll() { renderWho(); renderSteps(); renderAcct(); renderNotes(); renderShop(); renderMembership(); renderDevo(); renderAdmin(); if (S.aTab === 'settings') fillSettings(); route(); }
+function renderAll() { renderWho(); renderSteps(); renderAcct(); renderNotes(); renderShop(); renderMembership(); renderDevo(); renderCheckin(); renderAdmin(); renderDash(); if (S.aTab === 'settings') fillSettings(); route(); }
 
 function payBox(total, what) {
   const c = S.cfg;
@@ -271,6 +369,10 @@ document.addEventListener('submit', async e => {
   if (f.id === 'f-note') {
     if (await run(btn, () => sb.from('notices').insert({ title: $('#fn-title').value.trim(), body: $('#fn-body').value.trim() }), 'Notice posted')) { f.reset(); await reload(); }
   }
+  if (f.id === 'f-routine') {
+    const id = $('#fr-id').value, row = { title: $('#fr-title').value.trim(), sort: Number($('#fr-sort').value) || 0, active: $('#fr-active').checked };
+    if (await run(btn, () => id ? sb.from('routine_items').update(row).eq('id', id) : sb.from('routine_items').insert(row), 'Activity saved')) { f.reset(); $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; await reload(); }
+  }
   if (f.id === 'f-set') {
     const ok = await run(btn, async () => {
       const a = await sb.from('settings').update({ community_link: $('#fs-comm').value.trim(), fee: Number($('#fs-fee').value) || 0, momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
@@ -306,6 +408,15 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'apply') overlay(`<h3>Apply for private membership</h3>${payBox(fee(), 'as your application fee')}<form id="f-app"><label>Mobile Money transaction ID<input id="app-ref" required></label><div class="row"><button class="red" type="submit">Send application</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
   if (d.devo) { S.devoSel = d.devo; renderDevo(); scrollTo(0, 0); }
+  if (t.id === 'ci-go' && await run(t, () => sb.rpc('check_in', { p_day: today() }), 'Checked in. Have a great morning!')) { await loadMyCheckins(); renderCheckin(); }
+  if (d.tick) {
+    const on = t.getAttribute('aria-pressed') !== 'true';
+    if (await run(t, () => sb.rpc('tick_item', { p_day: today(), p_item: d.tick, p_done: on }))) { await loadMyCheckins(); renderCheckin(); $('[data-tick="' + CSS.escape(d.tick) + '"]')?.focus(); }
+  }
+  if (t.id === 'dash-refresh') loadDash();
+  if (d.redit) { const x = (S.routineAll || []).find(r => r.id === d.redit); if (!x) return; $('#fr-id').value = x.id; $('#fr-title').value = x.title; $('#fr-sort').value = x.sort; $('#fr-active').checked = x.active; $('#fr-h').textContent = 'Edit activity'; $('#fr-title').focus(); }
+  if (t.id === 'fr-reset') { $('#f-routine').reset(); $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; }
+  if (d.rdel && await run(t, () => sb.from('routine_items').delete().eq('id', d.rdel), 'Activity deleted')) await reload();
   if (t.closest('#asub') && d.a) { S.aTab = d.a; $$('#asub button').forEach(b => b.classList.toggle('on', b === t)); $$('.apane').forEach(p => p.classList.toggle('on', p.id === 'a-' + d.a)); if (d.a === 'settings') fillSettings(); }
   if (d.approve) {
     const ok = await run(t, async () => {
@@ -343,6 +454,8 @@ function openCheckout() {
 
 /* ---------- boot ---------- */
 $('#fd-date').value = today();
+$('#dash-day').value = today();
+$('#dash-day').addEventListener('change', loadDash);
 $('#nav').addEventListener('click', () => ls.set('4am-seen-orders', Date.now()));
 $('#nav').hidden = true;
 renderAll();
