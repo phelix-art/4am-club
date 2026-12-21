@@ -40,6 +40,9 @@ If your database was set up before the check-in feature, run `supabase/checkins.
 ### No application fee
 Private membership needs only one paid merch order: when an admin marks an order paid, that member becomes a private member. If your database was set up before this change, run `supabase/membership.sql` once.
 
+### Photos
+Merch photos and the home page picture are stored in Supabase Storage. If your database was set up before photos were added, run `supabase/media.sql` once. Upload photos in **Admin → Merch** and **Admin → Settings → Home page picture**. Pictures are shrunk in the browser before upload.
+
 ### 5. Fill in the club's details
 In **Admin → Settings**, add the WhatsApp community link, the private group link, and your Mobile Money number and name. Then replace the sample merch and post devotions.
 

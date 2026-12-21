@@ -195,6 +195,7 @@ function renderWho() {
   $('#nav a[data-v=admin]').hidden = !S.admin;
 }
 
+function renderHero() { const u = safeUrl(S.cfg.hero_image_url) || '/sunrise.jpg', i = $('#hero-img'); if (i.getAttribute('src') !== u) { i.hidden = false; i.src = u; } }
 function renderSteps() {
   const st = stage();
   const L = [['Create account', 'Your details'], ['Join community', 'WhatsApp link'], ['Buy merch', 'At least one item'], ['Private membership', 'Once payment is confirmed']];
@@ -254,7 +255,8 @@ function renderShop() {
   const m = S.merch;
   $('#shop').innerHTML = m.length ? m.map(x => {
     const sizes = (x.sizes || []).filter(Boolean);
-    return `<div class="card">${art(x.kind, x.color || '#111')}<div class="b">
+    const img = safeUrl(x.image_url);
+    return `<div class="card">${img ? `<img class="ph" src="${esc(img)}" alt="${esc(x.name)}" loading="lazy">` : art(x.kind, x.color || '#111')}<div class="b">
     <div><b>${esc(x.name)}</b><div class="small mute">${esc(x.description || '')}</div></div>
     <div class="price">${money(x.price)}</div>
     <div class="row">${sizes.length ? `<select id="sz-${esc(x.id)}" aria-label="Size">${sizes.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}
@@ -307,19 +309,45 @@ function renderAdmin() {
   const who = id => S.members.find(m => m.id === id) || {};
   $('#t-orders').innerHTML = `<thead><tr><th>Date</th><th>Member</th><th>Items</th><th>Total</th><th>Reference</th><th>Status</th><th></th></tr></thead><tbody>${S.allOrders.length ? S.allOrders.map(o => `<tr><td>${when(o.created_at)}</td><td>${esc(who(o.user_id).full_name)}<br><span class="small mute">${esc(who(o.user_id).phone)}</span></td><td>${itemsText(o.items)}</td><td>${money(o.total)}</td><td>${esc(o.ref)}</td><td>${statusTag(o.status)}</td>
     <td>${o.status === 'pending' ? `<div class="row"><button class="red sm" data-oconf="${esc(o.id)}">Mark paid</button><button class="ghost sm" data-ocan="${esc(o.id)}">Cancel</button></div>` : ''}</td></tr>`).join('') : '<tr><td colspan="7" class="mute">No orders yet.</td></tr>'}</tbody>`;
-  $('#l-merch').innerHTML = S.merch.map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.name)}</b> ${money(x.price)} ${x.sold_out ? '<span class="tag">Sold out</span>' : ''}</span><span class="row"><button class="ghost sm" data-medit="${esc(x.id)}">Edit</button><button class="ghost sm" data-mdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No items yet.</div>';
+  $('#l-merch').innerHTML = S.merch.map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span class="row">${safeUrl(x.image_url) ? `<img class="mini" src="${esc(safeUrl(x.image_url))}" alt="">` : ''}<span><b>${esc(x.name)}</b> ${money(x.price)} ${x.sold_out ? '<span class="tag">Sold out</span>' : ''}</span></span><span class="row"><button class="ghost sm" data-medit="${esc(x.id)}">Edit</button><button class="ghost sm" data-mdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No items yet.</div>';
   $('#l-devos').innerHTML = S.devos.map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b><br><span class="small mute">${esc(niceDate(x.day))}</span></span><span class="row"><button class="ghost sm" data-dedit="${esc(x.day)}">Edit</button><button class="ghost sm" data-ddel="${esc(x.day)}">Delete</button></span></div>`).join('') || '<div class="empty">No devotions yet.</div>';
   $('#l-notes').innerHTML = S.notes.map(x => `<div class="notice"><b>${esc(x.title)}</b><br>${esc(x.body)}<br><small>${when(x.created_at)}</small> <button class="ghost sm" data-ndel="${esc(x.id)}">Delete</button></div>`).join('') || '<div class="empty">No notices yet.</div>';
 }
 function fillSettings() {
   const c = S.cfg, set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v ?? ''; };
-  set('#fs-comm', c.community_link); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link);
+  set('#fs-comm', c.community_link); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link); $('#fs-img').value = c.hero_image_url || ''; if (!$('#fs-file').files.length) setThumb('#fs-thumb', c.hero_image_url, 'Default sunrise');
 }
-function renderAll() { renderWho(); renderSteps(); renderAcct(); renderNotes(); renderShop(); renderMembership(); renderDevo(); renderCheckin(); renderAdmin(); renderDash(); if (S.aTab === 'settings') fillSettings(); route(); }
+function renderAll() { renderHero(); renderWho(); renderSteps(); renderAcct(); renderNotes(); renderShop(); renderMembership(); renderDevo(); renderCheckin(); renderAdmin(); renderDash(); if (S.aTab === 'settings') fillSettings(); route(); }
 
 function payBox(total, what) {
   const c = S.cfg;
   return `<div class="panel" style="background:#0b0b0b;margin:12px 0"><p style="margin:0">Send <b>${money(total)}</b> ${what} by Mobile Money to<br><b>${esc(c.momo || 'number coming soon')}</b>${c.momo_name ? ' (' + esc(c.momo_name) + ')' : ''}</p>${c.pay_note ? `<p class="small mute" style="margin:8px 0 0">${esc(c.pay_note)}</p>` : ''}</div>`;
+}
+
+/* ---------- photos ---------- */
+async function shrink(file, max = 1600) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const webp = await new Promise(r => c.toBlob(r, 'image/webp', 0.85));
+  return webp && webp.type === 'image/webp' ? { blob: webp, ext: 'webp', type: 'image/webp' } : { blob: await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)), ext: 'jpg', type: 'image/jpeg' };
+}
+async function uploadImage(file, folder) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Choose a JPG, PNG or WebP picture');
+  const { blob, ext, type } = await shrink(file);
+  const path = folder + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) + '.' + ext;
+  const up = await sb.storage.from('media').upload(path, blob, { contentType: type, cacheControl: '31536000' });
+  if (up.error) throw up.error;
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+function setThumb(id, url, empty) {
+  const t = $(id); const ok = safeUrl(url);
+  t.style.backgroundImage = ok ? `url("${ok.replace(/"/g, '%22')}")` : ''; t.classList.toggle('has', !!ok);
+  t.querySelector('span').textContent = empty;
+}
+for (const [inp, thumb] of [['#fm-file', '#fm-thumb'], ['#fs-file', '#fs-thumb']]) {
+  $(inp).addEventListener('change', e => { const f = e.target.files[0]; if (f) { const t = $(thumb); t.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; t.classList.add('has'); } });
 }
 
 /* ---------- actions ---------- */
@@ -360,8 +388,10 @@ document.addEventListener('submit', async e => {
   }
   if (f.id === 'f-merch') {
     const id = $('#fm-id').value;
+    let image_url = $('#fm-img').value;
     const row = { name: $('#fm-name').value.trim(), price: Number($('#fm-price').value) || 0, kind: $('#fm-kind').value, color: $('#fm-color').value, sizes: $('#fm-sizes').value.split(',').map(s => s.trim()).filter(Boolean), description: $('#fm-desc').value.trim(), sold_out: $('#fm-out').checked, sort: Number($('#fm-sort').value) || 0 };
-    if (await run(btn, () => id ? sb.from('merch').update(row).eq('id', id) : sb.from('merch').insert(row), 'Item saved')) { f.reset(); $('#fm-id').value = ''; $('#fm-h').textContent = 'Add an item'; await reload(); }
+    const file = $('#fm-file').files[0];
+    if (await run(btn, async () => { if (file) image_url = await uploadImage(file, 'merch'); row.image_url = image_url; return id ? sb.from('merch').update(row).eq('id', id) : sb.from('merch').insert(row); }, 'Item saved')) { f.reset(); $('#fm-id').value = ''; $('#fm-img').value = ''; setThumb('#fm-thumb', '', 'No photo'); $('#fm-h').textContent = 'Add an item'; await reload(); }
   }
   if (f.id === 'f-devo') {
     const row = { day: $('#fd-date').value, title: $('#fd-title').value.trim(), ref: $('#fd-ref').value.trim(), verse: $('#fd-verse').value.trim(), body: $('#fd-body').value.trim(), prayer: $('#fd-prayer').value.trim() };
@@ -376,11 +406,12 @@ document.addEventListener('submit', async e => {
   }
   if (f.id === 'f-set') {
     const ok = await run(btn, async () => {
-      const a = await sb.from('settings').update({ community_link: $('#fs-comm').value.trim(), momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
+      const hf = $('#fs-file').files[0]; let hero = $('#fs-img').value; if (hf) hero = await uploadImage(hf, 'home');
+      const a = await sb.from('settings').update({ hero_image_url: hero, community_link: $('#fs-comm').value.trim(), momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
       if (a.error) return a;
       return sb.from('private_settings').update({ private_link: $('#fs-priv').value.trim() }).eq('id', 1);
     }, 'Settings saved');
-    if (ok) await reload();
+    if (ok) { $('#fs-file').value = ''; await reload(); }
   }
 });
 
@@ -421,9 +452,11 @@ document.addEventListener('click', async e => {
   if ((d.oconf || d.ocan) && await run(t, () => sb.from('orders').update({ status: d.oconf ? 'confirmed' : 'cancelled' }).eq('id', d.oconf || d.ocan))) await reload();
   if (d.medit) {
     const x = S.merch.find(m => m.id === d.medit); if (!x) return;
-    $('#fm-id').value = x.id; $('#fm-name').value = x.name; $('#fm-price').value = x.price; $('#fm-kind').value = x.kind; $('#fm-color').value = x.color; $('#fm-sizes').value = (x.sizes || []).join(', '); $('#fm-desc').value = x.description || ''; $('#fm-out').checked = !!x.sold_out; $('#fm-sort').value = x.sort || 0; $('#fm-h').textContent = 'Edit item'; $('#fm-name').focus();
+    $('#fm-id').value = x.id; $('#fm-name').value = x.name; $('#fm-price').value = x.price; $('#fm-kind').value = x.kind; $('#fm-color').value = x.color; $('#fm-sizes').value = (x.sizes || []).join(', '); $('#fm-desc').value = x.description || ''; $('#fm-out').checked = !!x.sold_out; $('#fm-sort').value = x.sort || 0; $('#fm-img').value = x.image_url || ''; $('#fm-file').value = ''; setThumb('#fm-thumb', x.image_url, 'No photo'); $('#fm-h').textContent = 'Edit item'; $('#fm-name').focus();
   }
-  if (t.id === 'fm-reset') { $('#f-merch').reset(); $('#fm-id').value = ''; $('#fm-h').textContent = 'Add an item'; }
+  if (t.id === 'fm-noimg') { $('#fm-img').value = ''; $('#fm-file').value = ''; setThumb('#fm-thumb', '', 'No photo'); }
+  if (t.id === 'fs-noimg') { $('#fs-img').value = ''; $('#fs-file').value = ''; setThumb('#fs-thumb', '', 'Default sunrise'); }
+  if (t.id === 'fm-reset') { $('#f-merch').reset(); $('#fm-id').value = ''; $('#fm-img').value = ''; setThumb('#fm-thumb', '', 'No photo'); $('#fm-h').textContent = 'Add an item'; }
   if (d.mdel && await run(t, () => sb.from('merch').delete().eq('id', d.mdel), 'Item deleted')) await reload();
   if (d.dedit) {
     const x = S.devos.find(m => m.day === d.dedit); if (!x) return;
@@ -442,6 +475,19 @@ function openCheckout() {
   overlay(`<h3>Check out</h3>${l.map((c, i) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(c.item.name)}${c.size ? ' (' + esc(c.size) + ')' : ''}</span><span class="row"><button type="button" class="ghost sm" data-q="${i}|-1" aria-label="One fewer">−</button>${c.qty}<button type="button" class="ghost sm" data-q="${i}|1" aria-label="One more">+</button> ${money(c.qty * c.item.price)}</span></div>`).join('')}
     <p style="margin-top:12px"><b>Total ${money(tot)}</b></p>${payBox(tot, 'for your order')}<form id="f-pay"><label>Mobile Money transaction ID<input id="pay-ref" required placeholder="From your payment SMS"></label><div class="row"><button class="red" type="submit">Place order</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
 }
+
+/* ---------- theme ---------- */
+const mq = matchMedia('(prefers-color-scheme: light)');
+function applyTheme() {
+  let pref = 'system'; try { pref = localStorage.getItem('4am-theme') || 'system'; } catch { }
+  const t = pref === 'system' ? (mq.matches ? 'light' : 'dark') : pref;
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#f6f4f0' : '#0a0a0b');
+  $$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === pref)));
+}
+mq.addEventListener?.('change', applyTheme);
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (!b) return; e.stopPropagation(); try { localStorage.setItem('4am-theme', b.dataset.themeSet); } catch { } applyTheme(); }, true);
+applyTheme();
 
 /* ---------- boot ---------- */
 $('#fd-date').value = today();

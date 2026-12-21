@@ -10,12 +10,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0a0a0b">
+<script>try{var t=localStorage.getItem("4am-theme")||"system";document.documentElement.dataset.theme=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
 <header><div class="wrap">
-  <a href="#home" aria-label="4 AM home"><img src="/logo.png" alt="4 AM"></a>
+  <a href="#home" aria-label="4 AM home"><img class="logo-d" src="/logo-dark.png" alt="4 AM"><img class="logo-l" src="/logo-light.png" alt="4 AM"></a>
   <span class="who" id="who">Loading…</span>
   <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   <nav id="nav" hidden>
@@ -25,6 +26,8 @@
     <a href="#membership" data-v="membership">Private membership</a>
     <a href="#devotion" data-v="devotion">Daily devotion</a>
     <a href="#admin" data-v="admin" hidden>Admin</a>
+    <div class="theme-l">Appearance</div>
+    <div class="theme" role="group" aria-label="Appearance"><button data-theme-set="system">Auto</button><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button></div>
     <button class="navbtn" id="auth-btn" hidden>Sign in</button>
   </nav>
 </div></header>
@@ -39,7 +42,8 @@
       <div class="steps" id="steps"></div>
       <div class="row" id="h-cta"></div>
     </div>
-    <svg class="art" viewBox="0 0 480 480" preserveAspectRatio="xMidYMax slice" role="img" aria-label="The sun rising behind mountains at 4 AM">
+    <figure class="art">
+    <svg class="fallback" viewBox="0 0 480 480" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The sun rising behind mountains at 4 AM">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#09090b"/><stop offset=".55" stop-color="#2a0a0e"/><stop offset="1" stop-color="#6e1218"/></linearGradient>
         <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff5a52" stop-opacity=".55"/><stop offset="1" stop-color="#ff5a52" stop-opacity="0"/></radialGradient>
@@ -58,10 +62,12 @@
         <path d="M0 372 L84 330 L188 376 L294 322 L390 366 L480 340 V480 H0Z" fill="url(#m2)"/>
         <path d="M168 480 L276 352 L294 372 L204 480Z" fill="#e5262f"/>
         <path d="M128 480 L276 318 L426 480 H384 L276 360 L176 480Z" fill="#f4f2ee"/>
-        <g font-family="Archivo,sans-serif" font-weight="800" fill="#f4f2ee"><text x="32" y="62" font-size="30" font-stretch="125%">04:00</text></g>
-        <circle cx="38" cy="83" r="4" fill="#e5262f"/><text x="50" y="88" font-family="Geist,sans-serif" font-size="14" fill="#a19e98">Rise before the world</text>
+        
       </g>
     </svg>
+      <img id="hero-img" src="/sunrise.jpg" alt="Sunrise over a mountain ridge and lake" onerror="this.hidden=true">
+      <figcaption><b>04:00</b><span>Rise before the world</span></figcaption>
+    </figure>
   </div></div>
   <div class="band homegrid"><div class="wrap split">
     <div id="acct-box"></div>
@@ -164,6 +170,8 @@
           <label>Display order<input id="fm-sort" type="number" step="1" value="0"></label>
         </div>
         <label>Description<input id="fm-desc" maxlength="140"></label>
+        <div class="imgfield"><div class="thumb" id="fm-thumb"><span>No photo</span></div><div><label>Photo (JPG, PNG or WebP)<input id="fm-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="ghost sm" id="fm-noimg">Remove photo</button></div></div>
+        <input type="hidden" id="fm-img">
         <label><input type="checkbox" id="fm-out" style="width:auto;min-height:0"> Sold out</label>
         <div class="row"><button class="red" type="submit">Save item</button><button class="ghost" type="button" id="fm-reset">New item</button></div>
       </form>
@@ -220,6 +228,9 @@
           <label>Mobile Money account name<input id="fs-momoname"></label>
         </div>
         <label>Payment note shown at checkout<input id="fs-paynote" placeholder="Use your name as the payment reference"></label>
+        <h3 style="margin-top:10px">Home page picture</h3>
+        <div class="imgfield"><div class="thumb wide" id="fs-thumb"><span>Default sunrise</span></div><div><label>Upload your own (JPG, PNG or WebP)<input id="fs-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="ghost sm" id="fs-noimg">Use the default sunrise</button></div></div>
+        <input type="hidden" id="fs-img">
         <button class="red" type="submit">Save settings</button>
       </form>
     </div>
@@ -227,7 +238,7 @@
 </section>
 </main>
 
-<footer class="band"><div class="wrap"><img src="/logo.png" alt="4 AM"><span>Payments by Mobile Money, confirmed by an admin.</span></div></footer>
+<footer class="band"><div class="wrap"><span><img class="logo-d" src="/logo-dark.png" alt="4 AM"><img class="logo-l" src="/logo-light.png" alt="4 AM"></span><span>Payments by Mobile Money, confirmed by an admin. Sunrise photo by Jingwei Ke (CC0).</span></div></footer>
 
 <div class="overlay" id="ov"><div class="panel" id="ov-body"></div></div>
 <div class="toast" id="toast" role="status"></div>
