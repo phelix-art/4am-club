@@ -37,12 +37,15 @@ This makes the confirmation and password-reset emails open your site.
 ### Morning check-in
 If your database was set up before the check-in feature, run `supabase/checkins.sql` once in the SQL Editor. Edit the daily routine in **Admin → Routine**, and see logs and stats in **Admin → Check-ins**.
 
+### No application fee
+Private membership needs only one paid merch order: when an admin marks an order paid, that member becomes a private member. If your database was set up before this change, run `supabase/membership.sql` once.
+
 ### 5. Fill in the club's details
-In **Admin → Settings**, add the WhatsApp community link, the private group link, your Mobile Money number and name, and the application fee. Then replace the sample merch and post devotions.
+In **Admin → Settings**, add the WhatsApp community link, the private group link, and your Mobile Money number and name. Then replace the sample merch and post devotions.
 
 ## Good to know
 - **Confirmation emails:** Supabase's built-in email service only sends a few emails an hour. Before launch, either add your own SMTP (Authentication → Emails → SMTP settings, for example with Resend or Brevo) or turn off "Confirm email" under Authentication → Sign In / Providers.
-- **Security:** members can't change prices, mark their own orders paid, approve themselves or read the private group link. The database enforces all of this, not just the page.
+- **Security:** members can't change prices, mark their own orders paid, or read the private group link before an admin confirms their payment. The database enforces all of this, not just the page.
 - **Free plans:** Supabase pauses free projects after a week with no activity. Opening the dashboard wakes it.
 
 ## Local development

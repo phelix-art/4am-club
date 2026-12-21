@@ -49,7 +49,7 @@ async function loadMine() {
   ]);
   S.me = p.data; S.admin = !!p.data?.is_admin; S.myOrders = o.data || []; S.myApp = a.data;
   S.privateLink = null;
-  if (S.myApp?.status === 'approved' || S.admin) { const r = await sb.rpc('get_private_link'); S.privateLink = r.data || ''; }
+  if (member()) { const r = await sb.rpc('get_private_link'); S.privateLink = r.data || ''; }
 }
 async function loadAdmin() {
   if (!S.admin) return;
@@ -61,7 +61,11 @@ async function loadAdmin() {
   ]);
   S.members = p.data || []; S.allOrders = o.data || []; S.apps = a.data || []; S.privSettings = ps.data || {};
 }
-async function reload() { await Promise.all([loadPublic(), loadRoutine()]); await loadMine(); await loadMyCheckins(); await loadAdmin(); S.ready = true; renderAll(); if (S.admin) loadDash(); }
+async function reload() {
+  try { await Promise.all([loadPublic(), loadRoutine()]); await loadMine(); await loadMyCheckins(); await loadAdmin(); }
+  catch (e) { toast('Could not reach the server. Check your connection and refresh.'); }
+  S.ready = true; renderAll(); if (S.admin) loadDash();
+}
 
 /* ---------- morning check-in ---------- */
 const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
@@ -133,7 +137,7 @@ function renderCheckin() {
 function renderDash() {
   if (!S.admin || !S.dash) return;
   const { day, checkins, ticks, error } = S.dash, items = S.routine;
-  const pm = new Set(S.apps.filter(a => a.status === 'approved').map(a => a.user_id)), members = S.members.filter(m => pm.has(m.id));
+  const pm = new Set([...S.apps.filter(a => a.status === 'approved').map(a => a.user_id), ...S.allOrders.filter(o => o.status === 'confirmed').map(o => o.user_id)]), members = S.members.filter(m => pm.has(m.id));
   const todays = checkins.filter(c => c.day === day), ids = new Set(todays.map(c => c.user_id));
   const byUser = new Map(); for (const c of checkins) { if (!byUser.has(c.user_id)) byUser.set(c.user_id, []); byUser.get(c.user_id).push(c.day); }
   const tickBy = new Map(); for (const x of ticks) { if (!tickBy.has(x.user_id)) tickBy.set(x.user_id, []); tickBy.get(x.user_id).push(x); }
@@ -176,8 +180,9 @@ addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 /* ---------- derived ---------- */
 const liveOrders = () => S.myOrders.filter(o => o.status !== 'cancelled');
 const fee = () => Number(S.cfg.fee ?? 10);
-const approved = () => S.myApp?.status === 'approved';
-function stage() { if (!S.me) return 0; if (approved()) return 4; if (S.myApp && S.myApp.status !== 'rejected') return 3; if (liveOrders().length) return 2; return 1; }
+const member = () => S.admin || S.myOrders.some(o => o.status === 'confirmed') || S.myApp?.status === 'approved';
+const approved = member;
+function stage() { if (!S.me) return 0; if (member()) return 4; if (liveOrders().length) return 3; return 1; }
 const statusTag = s => s === 'confirmed' ? '<span class="tag ok">Paid</span>' : s === 'cancelled' ? '<span class="tag">Cancelled</span>' : s === 'approved' ? '<span class="tag ok">Approved</span>' : s === 'rejected' ? '<span class="tag">Declined</span>' : '<span class="tag red">Awaiting confirmation</span>';
 const itemsText = items => (items || []).map(i => esc(i.qty + ' × ' + i.name + (i.size ? ' (' + i.size + ')' : ''))).join('<br>');
 
@@ -192,12 +197,13 @@ function renderWho() {
 
 function renderSteps() {
   const st = stage();
-  const L = [['Create account', 'Your details'], ['Join community', 'WhatsApp link'], ['Buy merch', 'At least one item'], ['Private membership', 'Fee and approval']];
+  const L = [['Create account', 'Your details'], ['Join community', 'WhatsApp link'], ['Buy merch', 'At least one item'], ['Private membership', 'Once payment is confirmed']];
   $('#steps').innerHTML = L.map((l, i) => `<div class="${i < st ? 'done' : i === st ? 'now' : ''}"><b>${l[0]}</b>${i < st ? 'Done' : l[1]}</div>`).join('');
   const c = $('#h-cta');
   if (!S.session) c.innerHTML = '<button class="red" data-go="signup">Create account</button><a class="btn ghost" href="#devotion">Read today\'s devotion</a>';
   else c.innerHTML = `<a class="btn red" href="#${st < 2 ? 'shop' : 'membership'}">${st < 2 ? 'Shop merch' : st < 4 ? 'Private membership' : 'Open private group'}</a><a class="btn ghost" href="#devotion">Today's devotion</a>`;
-  $('#h-title').textContent = S.me ? 'Welcome back, ' + ((S.me.full_name || 'friend').split(' ')[0]) : 'Rise with the 4 AM club';
+  $('#h-lede').textContent = !S.me ? 'Create your account to join the WhatsApp community, wear the club\'s merch, and start each day with the devotional.' : stage() === 4 ? 'Check in, work through your routine and read today\'s devotion.' : stage() === 3 ? 'Your order is in. Once your payment is confirmed you\'ll be a private member.' : 'Pick a piece of merch. Your first paid order makes you a private member.';
+  $('#h-title').textContent = S.me ? 'Welcome back, ' + ((S.me.full_name || 'friend').split(' ')[0]) : 'Rise with the 4\u00a0AM club';
 }
 
 function signupForm() {
@@ -226,15 +232,14 @@ function renderAcct() {
     <p><b>${esc(S.me.full_name)}</b><br><span class="mute">${esc(S.me.phone)}${S.me.email ? ' · ' + esc(S.me.email) : ''}</span></p>
     <h3>WhatsApp community</h3>
     ${comm ? `<p>You're in. Tap below to join the 4 AM community on WhatsApp.</p><a class="btn red" href="${esc(comm)}" target="_blank" rel="noopener">Join the WhatsApp community</a>` : '<p class="mute">The community link will appear here as soon as an admin adds it.</p>'}
-    <p class="small mute" style="margin-top:14px">${approved() ? 'You are a private member.' : liveOrders().length ? 'Next: apply for private membership.' : 'Next: pick a piece of merch to unlock private membership.'}</p>
+    <p class="small mute" style="margin-top:14px">${approved() ? 'You are a private member.' : liveOrders().length ? 'Your order is waiting for payment confirmation. Once it is confirmed, you become a private member.' : 'Next: pick a piece of merch to unlock private membership.'}</p>
     <button class="ghost sm" id="edit-acct">Edit details</button></div>`;
 }
 
 function myAlerts() {
   const a = [];
   if (!S.me) return a;
-  if (approved()) a.push('Your private membership is approved. Your group link is on the membership page.');
-  else if (S.myApp?.status === 'rejected') a.push('Your membership application needs attention: ' + (S.myApp.note || 'please contact an admin.'));
+  if (member() && !S.admin) a.push('You are a private member. Your private group link is on the membership page.');
   const seen = ls.get('4am-seen-orders', 0);
   if (S.myOrders.some(o => o.status === 'confirmed' && new Date(o.created_at).getTime() > seen)) a.push('An admin confirmed payment for your order.');
   return a;
@@ -267,19 +272,17 @@ function renderCart() {
 }
 
 function renderMembership() {
-  const acc = !!S.me, merch = liveOrders().length > 0, app = S.myApp;
-  const reqs = [[acc, 'A 4 AM account', '<a href="#home">Create one</a>'], [merch, 'At least one merch order', '<a href="#shop">Shop merch</a>'], [app && app.status !== 'rejected', 'Application fee of ' + money(fee()), 'Paid when you apply below']];
-  $('#req').innerHTML = reqs.map(r => `<div class="${r[0] ? 'y' : ''}"><i>${r[0] ? '✓' : ''}</i><span><b>${r[1]}</b><br><span class="small mute">${r[0] ? 'Done' : r[2]}</span></span></div>`).join('');
+  const acc = !!S.me, ordered = liveOrders().length > 0, paid = member();
+  const reqs = [[acc, 'Create a 4 AM account', '<a href="#home">Create one</a>'], [ordered, 'Order at least one piece of merch', '<a href="#shop">Shop merch</a>'], [paid, 'Payment confirmed by an admin', ordered ? 'Usually within a day' : 'Happens after you order']];
+  $('#req').innerHTML = reqs.map(r => `<div class="${r[0] ? 'y' : ''}"><i>${r[0] ? tickSvg : ''}</i><span><b>${r[1]}</b><span class="small mute">${r[0] ? 'Done' : r[2]}</span></span></div>`).join('');
   const a = $('#m-action');
-  if (approved()) a.innerHTML = '';
-  else if (!acc) a.innerHTML = '<a class="btn red" href="#home">Create account first</a>';
-  else if (!merch) a.innerHTML = '<a class="btn red" href="#shop">Buy merch first</a>';
-  else if (app && app.status !== 'rejected') a.innerHTML = '<p class="mute">Application sent. An admin will confirm your payment and approve you.</p>';
-  else a.innerHTML = `<button class="red" id="apply">Pay ${money(fee())} and apply</button>`;
+  if (paid) a.innerHTML = '';
+  else if (!acc) a.innerHTML = '<a class="btn red" href="#home">Create your account</a>';
+  else if (!ordered) a.innerHTML = '<a class="btn red" href="#shop">Shop merch</a>';
+  else a.innerHTML = '<p class="mute">Your order is in. As soon as an admin confirms your payment, the private group link appears here.</p>';
   const s = $('#m-status'), link = safeUrl(S.privateLink);
-  s.innerHTML = approved() ? `<h3>You're a private member</h3><p>Approved ${when(app.decided_at)}.</p>${link ? `<a class="btn red" href="${esc(link)}" target="_blank" rel="noopener">Join the private WhatsApp group</a>` : '<p class="mute">Your admin will add the group link here shortly.</p>'}`
-    : app ? `<h3>Application</h3><p>Sent ${when(app.created_at)} with payment reference <b>${esc(app.ref)}</b>.</p><p>${statusTag(app.status)}</p>${app.note ? `<p class="mute">${esc(app.note)}</p>` : ''}`
-      : `<h3>How it works</h3><p>1. Order at least one piece of merch.</p><p>2. Send the ${money(fee())} application fee by Mobile Money and enter the reference.</p><p>3. An admin confirms both payments, then your private group link appears here.</p>`;
+  s.innerHTML = paid ? `<span class="tag ok">Private member</span><h3>Welcome to the inner circle</h3><p>Your private WhatsApp group is waiting.</p>${link ? `<a class="btn red" href="${esc(link)}" target="_blank" rel="noopener">Join the private group</a>` : '<p class="mute">The group link will appear here shortly.</p>'}`
+    : `<h3>How it works</h3><ol class="how"><li>Pick any piece of merch and place your order.</li><li>Pay by Mobile Money and enter the transaction ID.</li><li>Once an admin confirms the payment, you're in. No extra fee.</li></ol>`;
 }
 
 function renderDevo() {
@@ -296,12 +299,11 @@ function renderDevo() {
 function renderAdmin() {
   if (!S.admin) return;
   const appOf = id => S.apps.find(a => a.user_id === id);
-  $('#t-members').innerHTML = `<thead><tr><th>Name</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Application</th><th></th></tr></thead><tbody>${S.members.length ? S.members.map(m => {
-    const os = S.allOrders.filter(o => o.user_id === m.id && o.status !== 'cancelled'), paid = os.filter(o => o.status === 'confirmed'), ap = appOf(m.id);
-    return `<tr><td><b>${esc(m.full_name)}</b>${m.is_admin ? ' <span class="tag">Admin</span>' : ''}<br><span class="small mute">${esc(m.email || '')}</span></td><td>${esc(m.phone)}</td><td>${when(m.created_at)}</td><td>${os.length} (${paid.length} paid)</td>
-    <td>${ap ? statusTag(ap.status) + '<br><span class="small">Ref ' + esc(ap.ref) + ' · ' + money(ap.fee) + '</span>' : '<span class="mute">None</span>'}</td>
-    <td>${ap && ap.status === 'pending' ? `<div class="row"><button class="red sm" data-approve="${esc(m.id)}">Approve</button><button class="ghost sm" data-reject="${esc(m.id)}">Decline</button></div>` : ''}</td></tr>`;
-  }).join('') : '<tr><td colspan="6" class="mute">No members yet.</td></tr>'}</tbody>`;
+  $('#t-members').innerHTML = `<thead><tr><th>Name</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Membership</th></tr></thead><tbody>${S.members.length ? S.members.map(m => {
+    const os = S.allOrders.filter(o => o.user_id === m.id && o.status !== 'cancelled'), paid = os.filter(o => o.status === 'confirmed');
+    const st = m.is_admin ? '<span class="tag">Admin</span>' : paid.length || appOf(m.id)?.status === 'approved' ? '<span class="tag ok">Private member</span>' : os.length ? '<span class="tag red">Awaiting payment check</span>' : '<span class="mute">Not yet</span>';
+    return `<tr><td><b>${esc(m.full_name)}</b><br><span class="small mute">${esc(m.email || '')}</span></td><td>${esc(m.phone)}</td><td>${when(m.created_at)}</td><td>${os.length} (${paid.length} paid)</td><td>${st}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="mute">No members yet.</td></tr>'}</tbody>`;
   const who = id => S.members.find(m => m.id === id) || {};
   $('#t-orders').innerHTML = `<thead><tr><th>Date</th><th>Member</th><th>Items</th><th>Total</th><th>Reference</th><th>Status</th><th></th></tr></thead><tbody>${S.allOrders.length ? S.allOrders.map(o => `<tr><td>${when(o.created_at)}</td><td>${esc(who(o.user_id).full_name)}<br><span class="small mute">${esc(who(o.user_id).phone)}</span></td><td>${itemsText(o.items)}</td><td>${money(o.total)}</td><td>${esc(o.ref)}</td><td>${statusTag(o.status)}</td>
     <td>${o.status === 'pending' ? `<div class="row"><button class="red sm" data-oconf="${esc(o.id)}">Mark paid</button><button class="ghost sm" data-ocan="${esc(o.id)}">Cancel</button></div>` : ''}</td></tr>`).join('') : '<tr><td colspan="7" class="mute">No orders yet.</td></tr>'}</tbody>`;
@@ -311,7 +313,7 @@ function renderAdmin() {
 }
 function fillSettings() {
   const c = S.cfg, set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v ?? ''; };
-  set('#fs-comm', c.community_link); set('#fs-fee', c.fee ?? 10); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link);
+  set('#fs-comm', c.community_link); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link);
 }
 function renderAll() { renderWho(); renderSteps(); renderAcct(); renderNotes(); renderShop(); renderMembership(); renderDevo(); renderCheckin(); renderAdmin(); renderDash(); if (S.aTab === 'settings') fillSettings(); route(); }
 
@@ -352,12 +354,9 @@ document.addEventListener('submit', async e => {
   }
   if (f.id === 'f-pay') {
     const items = cartLines().map(c => ({ id: c.mid, size: c.size || '', qty: c.qty }));
-    if (await run(btn, () => sb.rpc('place_order', { p_items: items, p_ref: $('#pay-ref').value.trim() }), 'Order placed. An admin will confirm your payment.')) {
+    if (await run(btn, () => sb.rpc('place_order', { p_items: items, p_ref: $('#pay-ref').value.trim() }), 'Order placed. Once an admin confirms your payment, you become a private member.')) {
       S.cart = []; ls.set('4am-cart', []); closeOv(); await reload();
     }
-  }
-  if (f.id === 'f-app') {
-    if (await run(btn, () => sb.rpc('apply_membership', { p_ref: $('#app-ref').value.trim() }), 'Application sent')) { closeOv(); await reload(); }
   }
   if (f.id === 'f-merch') {
     const id = $('#fm-id').value;
@@ -377,7 +376,7 @@ document.addEventListener('submit', async e => {
   }
   if (f.id === 'f-set') {
     const ok = await run(btn, async () => {
-      const a = await sb.from('settings').update({ community_link: $('#fs-comm').value.trim(), fee: Number($('#fs-fee').value) || 0, momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
+      const a = await sb.from('settings').update({ community_link: $('#fs-comm').value.trim(), momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
       if (a.error) return a;
       return sb.from('private_settings').update({ private_link: $('#fs-priv').value.trim() }).eq('id', 1);
     }, 'Settings saved');
@@ -408,7 +407,6 @@ document.addEventListener('click', async e => {
     const [i, dq] = d.q.split('|').map(Number), l = cartLines()[i];
     if (l) { const c = S.cart.find(x => x.mid === l.mid && x.size === l.size); c.qty += dq; if (c.qty < 1) S.cart = S.cart.filter(x => x !== c); ls.set('4am-cart', S.cart); renderCart(); S.cart.length ? openCheckout() : closeOv(); }
   }
-  if (t.id === 'apply') overlay(`<h3>Apply for private membership</h3>${payBox(fee(), 'as your application fee')}<form id="f-app"><label>Mobile Money transaction ID<input id="app-ref" required></label><div class="row"><button class="red" type="submit">Send application</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
   if (d.devo) { S.devoSel = d.devo; renderDevo(); scrollTo(0, 0); }
   if (t.id === 'ci-go' && await run(t, () => sb.rpc('check_in', { p_day: today() }), 'Checked in. Have a great morning!')) { await loadMyCheckins(); renderCheckin(); }
   if (d.tick) {
@@ -420,15 +418,6 @@ document.addEventListener('click', async e => {
   if (t.id === 'fr-reset') { $('#f-routine').reset(); $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; }
   if (d.rdel && await run(t, () => sb.from('routine_items').delete().eq('id', d.rdel), 'Activity deleted')) await reload();
   if (t.closest('#asub') && d.a) { S.aTab = d.a; $$('#asub button').forEach(b => b.classList.toggle('on', b === t)); $$('.apane').forEach(p => p.classList.toggle('on', p.id === 'a-' + d.a)); if (d.a === 'settings') fillSettings(); }
-  if (d.approve) {
-    const ok = await run(t, async () => {
-      const a = await sb.from('applications').update({ status: 'approved', note: '', decided_at: new Date().toISOString() }).eq('user_id', d.approve);
-      if (a.error) return a;
-      return sb.from('orders').update({ status: 'confirmed' }).eq('user_id', d.approve).eq('status', 'pending');
-    }, S.privSettings.private_link ? 'Approved. Their private group link is now showing.' : 'Approved. Add the private link in Settings so they can see it.');
-    if (ok) await reload();
-  }
-  if (d.reject && await run(t, () => sb.from('applications').update({ status: 'rejected', note: 'Payment could not be confirmed. Please check your reference and apply again.', decided_at: new Date().toISOString() }).eq('user_id', d.reject), 'Application declined')) await reload();
   if ((d.oconf || d.ocan) && await run(t, () => sb.from('orders').update({ status: d.oconf ? 'confirmed' : 'cancelled' }).eq('id', d.oconf || d.ocan))) await reload();
   if (d.medit) {
     const x = S.merch.find(m => m.id === d.medit); if (!x) return;

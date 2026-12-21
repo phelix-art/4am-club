@@ -7,5 +7,5 @@ export function art(kind,color){
     cap:`<path d="M72 150 Q72 72 140 70 Q208 72 208 150Z" fill="${color}"/><path d="M140 70 Q208 72 208 150 H170 Q176 90 140 70Z" fill="${sh}"/><path d="M60 150 H236 Q240 166 220 168 H68 Q52 166 60 150Z" fill="${color}"/><path d="M60 150 H236 Q240 166 220 168 H68 Q52 166 60 150Z" fill="${sh}"/><circle cx="140" cy="70" r="5" fill="${mark}"/>${logo.replace('translate(108 112)','translate(117 104)')}`,
     tote:`<path d="M112 80 Q112 40 140 40 Q168 40 168 80" stroke="${color}" stroke-width="8" fill="none"/><path d="M84 78 H196 L204 204 H76Z" fill="${color}"/><path d="M170 78 H196 L204 204 H176Z" fill="${sh}"/>${logo.replace('translate(108 112)','translate(118 124)')}`
   };
-  return `<svg viewBox="0 0 280 230" aria-hidden="true"><rect width="280" height="230" fill="#1a1a1a"/><ellipse cx="140" cy="212" rx="86" ry="8" fill="#000" opacity=".5"/>${shapes[kind]||shapes.tee}</svg>`;
+  return `<svg viewBox="0 0 280 230" aria-hidden="true"><ellipse cx="140" cy="212" rx="80" ry="7" fill="#000" opacity=".55"/>${shapes[kind]||shapes.tee}</svg>`;
 }

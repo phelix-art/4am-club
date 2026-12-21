@@ -38,10 +38,12 @@ begin
   end if;
 end $$;
 
--- Only approved private members (and admins) use the check-in.
+-- Private members: anyone with a paid (admin-confirmed) merch order, plus admins.
 create or replace function public.is_private_member() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_admin() or exists (select 1 from public.applications where user_id = auth.uid() and status = 'approved')
+  select public.is_admin()
+    or exists (select 1 from public.orders where user_id = auth.uid() and status = 'confirmed')
+    or exists (select 1 from public.applications where user_id = auth.uid() and status = 'approved')
 $$;
 
 -- Times always come from the server clock, so they can't be faked.

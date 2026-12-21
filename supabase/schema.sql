@@ -136,11 +136,18 @@ begin
   on conflict (user_id) do update set ref = excluded.ref, fee = excluded.fee, status = 'pending', note = '', created_at = now(), decided_at = null;
 end $$;
 
--- Approved members (and admins) get the private group link; nobody else can read it.
+-- Private members: anyone with a paid (admin-confirmed) merch order, plus admins.
+create or replace function public.is_private_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin()
+    or exists (select 1 from public.orders where user_id = auth.uid() and status = 'confirmed')
+    or exists (select 1 from public.applications where user_id = auth.uid() and status = 'approved')
+$$;
+
+-- Private members (and admins) get the private group link; nobody else can read it.
 create or replace function public.get_private_link() returns text
 language sql stable security definer set search_path = public as $$
-  select case when public.is_admin() or exists (select 1 from public.applications where user_id = auth.uid() and status = 'approved')
-    then (select private_link from public.private_settings where id = 1) end
+  select case when public.is_private_member() then (select private_link from public.private_settings where id = 1) end
 $$;
 
 -- ---------- row level security ----------
@@ -207,6 +214,7 @@ grant update (full_name, phone) on public.profiles to authenticated;
 grant all on all tables in schema public to service_role;
 grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.get_private_link() to anon, authenticated;
+grant execute on function public.is_private_member() to anon, authenticated;
 grant execute on function public.place_order(jsonb, text) to authenticated;
 grant execute on function public.apply_membership(text) to authenticated;
 
@@ -271,11 +279,6 @@ begin
   end if;
 end $$;
 
--- Only approved private members (and admins) use the check-in.
-create or replace function public.is_private_member() returns boolean
-language sql stable security definer set search_path = public as $$
-  select public.is_admin() or exists (select 1 from public.applications where user_id = auth.uid() and status = 'approved')
-$$;
 
 -- Times always come from the server clock, so they can't be faked.
 create or replace function public.check_in(p_day date) returns timestamptz

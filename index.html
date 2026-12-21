@@ -7,7 +7,9 @@
 <meta name="description" content="Join the 4 AM club: community, merch, private membership and a daily devotional.">
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a0a0b">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script type="module" src="/src/main.js"></script>
 </head>
@@ -32,31 +34,36 @@
 <section class="view" id="v-home">
   <div class="hero band"><div class="wrap">
     <div>
-      <h1 id="h-title">Rise with the 4 AM club</h1>
+      <h1 id="h-title">Rise with the 4&nbsp;AM club</h1>
       <p class="lede" id="h-lede">Create your account to join the WhatsApp community, wear the club's merch, and start each day with the devotional.</p>
       <div class="steps" id="steps"></div>
       <div class="row" id="h-cta"></div>
     </div>
-    <svg class="art" viewBox="0 0 400 400" role="img" aria-label="Sunrise over hills at 4 AM">
+    <svg class="art" viewBox="0 0 480 480" preserveAspectRatio="xMidYMax slice" role="img" aria-label="The sun rising behind mountains at 4 AM">
       <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050505"/><stop offset="1" stop-color="#3a0408"/></linearGradient>
-        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a52"/><stop offset="1" stop-color="#b0000c"/></linearGradient>
-        <clipPath id="c"><rect width="400" height="400"/></clipPath>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#09090b"/><stop offset=".55" stop-color="#2a0a0e"/><stop offset="1" stop-color="#6e1218"/></linearGradient>
+        <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff5a52" stop-opacity=".55"/><stop offset="1" stop-color="#ff5a52" stop-opacity="0"/></radialGradient>
+        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset=".45" stop-color="#ff4b45"/><stop offset="1" stop-color="#c5121c"/></linearGradient>
+        <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1418"/><stop offset="1" stop-color="#1c0d10"/></linearGradient>
+        <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1416"/><stop offset="1" stop-color="#0f0b0c"/></linearGradient>
+        <clipPath id="c"><rect width="480" height="480"/></clipPath>
       </defs>
       <g clip-path="url(#c)">
-        <rect width="400" height="400" fill="url(#sky)"/>
-        <g fill="#fff" opacity=".7"><circle cx="60" cy="50" r="1.6"/><circle cx="140" cy="90" r="1.2"/><circle cx="300" cy="40" r="1.8"/><circle cx="350" cy="120" r="1.1"/><circle cx="220" cy="70" r="1.3"/><circle cx="30" cy="150" r="1"/></g>
-        <circle class="sun" cx="200" cy="300" r="92" fill="url(#sun)"/>
-        <path d="M0 300 L90 210 L150 262 L210 190 L290 270 L340 232 L400 280 V400 H0Z" fill="#1c1c1c"/>
-        <path d="M210 190 L290 270 L250 270Z M90 210 L150 262 L120 262Z" fill="#2c2c2c"/>
-        <path d="M0 340 L70 290 L160 336 L250 286 L330 330 L400 300 V400 H0Z" fill="#0d0d0d"/>
-        <path d="M150 400 L232 300 L246 316 L178 400Z" fill="#e0101f"/>
-        <path d="M120 400 L232 272 L352 400 H318 L232 304 L150 400Z" fill="#fff"/>
-        <text x="20" y="380" fill="#fff" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="22">04:00</text>
+        <rect width="480" height="480" fill="url(#sky)"/>
+        <g fill="#fff"><circle cx="64" cy="58" r="1.6" opacity=".8"/><circle cx="150" cy="104" r="1.1" opacity=".5"/><circle cx="366" cy="48" r="1.8" opacity=".9"/><circle cx="420" cy="132" r="1.1" opacity=".5"/><circle cx="262" cy="80" r="1.3" opacity=".6"/><circle cx="34" cy="176" r="1" opacity=".4"/><circle cx="318" cy="160" r="1" opacity=".4"/><circle cx="208" cy="34" r="1.2" opacity=".7"/></g>
+        <circle cx="240" cy="330" r="190" fill="url(#glow)"/>
+        <circle class="sun" cx="240" cy="338" r="104" fill="url(#sun)"/>
+        <path d="M0 318 L96 238 L156 286 L236 214 L318 292 L392 248 L480 310 V480 H0Z" fill="url(#m1)"/>
+        <path d="M236 214 L318 292 L280 292Z M96 238 L156 286 L126 286Z M392 248 L480 310 L440 310Z" fill="#ff6b5f" opacity=".14"/>
+        <path d="M0 372 L84 330 L188 376 L294 322 L390 366 L480 340 V480 H0Z" fill="url(#m2)"/>
+        <path d="M168 480 L276 352 L294 372 L204 480Z" fill="#e5262f"/>
+        <path d="M128 480 L276 318 L426 480 H384 L276 360 L176 480Z" fill="#f4f2ee"/>
+        <g font-family="Archivo,sans-serif" font-weight="800" fill="#f4f2ee"><text x="32" y="62" font-size="30" font-stretch="125%">04:00</text></g>
+        <circle cx="38" cy="83" r="4" fill="#e5262f"/><text x="50" y="88" font-family="Geist,sans-serif" font-size="14" fill="#a19e98">Rise before the world</text>
       </g>
     </svg>
   </div></div>
-  <div class="band" style="background:#0b0b0b"><div class="wrap split">
+  <div class="band homegrid"><div class="wrap split">
     <div id="acct-box"></div>
     <div>
       <h2>Notices</h2>
@@ -81,7 +88,7 @@
 <section class="view" id="v-shop">
   <div class="band"><div class="wrap">
     <h2>Club merch</h2>
-    <p class="mute">Order any item to support the club. Buying at least one piece is part of joining private membership.</p>
+    <p class="mute">Wear the club. Your first paid order also makes you a private member, with no extra fee.</p>
     <div class="shop" id="shop"></div>
     <h3 style="margin-top:36px">Your orders</h3>
     <div id="myorders"></div>
@@ -97,7 +104,7 @@
   <div class="band"><div class="wrap split">
     <div>
       <h2>Join private membership</h2>
-      <p>Private members get the link to the club's private WhatsApp group chat. To join you need:</p>
+      <p>Private members get the club's private WhatsApp group and the morning check-in. Here's all it takes:</p>
       <div class="req" id="req"></div>
       <div id="m-action"></div>
     </div>
@@ -118,6 +125,7 @@
   <div class="band"><div class="wrap">
     <h2>Admin</h2>
     <div class="subnav" id="asub">
+      <button class="ghost sm on" data-a="checkins">Check-ins</button>
       <button class="ghost sm" data-a="members">Members</button>
       <button class="ghost sm" data-a="orders">Orders</button>
       <button class="ghost sm" data-a="merch">Merch</button>
@@ -208,7 +216,6 @@
         <label>WhatsApp community link (shown to everyone with an account)<input id="fs-comm" type="url" placeholder="https://chat.whatsapp.com/…"></label>
         <label>Private WhatsApp group link (sent only to approved members)<input id="fs-priv" type="url" placeholder="https://chat.whatsapp.com/…"></label>
         <div class="grid2">
-          <label>Application fee (USD)<input id="fs-fee" type="number" min="0" step="0.01"></label>
           <label>Mobile Money number<input id="fs-momo"></label>
           <label>Mobile Money account name<input id="fs-momoname"></label>
         </div>
@@ -220,7 +227,7 @@
 </section>
 </main>
 
-<footer class="band"><div class="wrap">4 AM club · Payments are made by Mobile Money and confirmed by an admin.</div></footer>
+<footer class="band"><div class="wrap"><img src="/logo.png" alt="4 AM"><span>Payments by Mobile Money, confirmed by an admin.</span></div></footer>
 
 <div class="overlay" id="ov"><div class="panel" id="ov-body"></div></div>
 <div class="toast" id="toast" role="status"></div>
