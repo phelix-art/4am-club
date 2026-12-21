@@ -277,12 +277,19 @@ begin
   end if;
 end $$;
 
+-- Only approved private members (and admins) use the check-in.
+create or replace function public.is_private_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.applications where user_id = auth.uid() and status = 'approved')
+$$;
+
 -- Times always come from the server clock, so they can't be faked.
 create or replace function public.check_in(p_day date) returns timestamptz
 language plpgsql security definer set search_path = public as $$
 declare t timestamptz;
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not public.is_private_member() then raise exception 'Morning check-in is for private members'; end if;
   perform public._check_day(p_day);
   insert into public.checkins (user_id, day) values (auth.uid(), p_day) on conflict do nothing;
   select checked_in_at into t from public.checkins where user_id = auth.uid() and day = p_day;
@@ -294,6 +301,7 @@ language plpgsql security definer set search_path = public as $$
 declare ttl text;
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not public.is_private_member() then raise exception 'Morning check-in is for private members'; end if;
   perform public._check_day(p_day);
   if not exists (select 1 from public.checkins where user_id = auth.uid() and day = p_day) then
     raise exception 'Check in first';
@@ -327,6 +335,7 @@ grant insert, update, delete on public.routine_items to authenticated;
 grant select on public.checkins, public.checkin_items to authenticated;
 grant all on public.routine_items, public.checkins, public.checkin_items to service_role;
 revoke execute on function public._check_day(date) from public, anon, authenticated;
+grant execute on function public.is_private_member() to authenticated;
 grant execute on function public.check_in(date) to authenticated;
 grant execute on function public.tick_item(date, uuid, boolean) to authenticated;
 

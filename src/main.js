@@ -107,6 +107,7 @@ function renderCheckin() {
   const t = today(), main = $('#ci-main'), side = $('#ci-side');
   $('#ci-date').textContent = niceDate(t);
   if (!S.session) { $('#ci-title').textContent = 'Morning check-in'; main.innerHTML = '<p>Members check in every morning, then tick off the daily routine.</p><a class="btn red" href="#home">Create an account or sign in</a>'; side.innerHTML = ''; return; }
+  if (!approved() && !S.admin) { $('#ci-title').textContent = 'Morning check-in'; main.innerHTML = '<p class="lede">The morning check-in and daily routine are for private members.</p><a class="btn red" href="#membership">Join private membership</a>'; side.innerHTML = ''; return; }
   const mine = S.myCheckins.find(c => c.day === t), name = (S.me?.full_name || '').split(' ')[0];
   const done = new Map(S.myTicks.map(x => [x.item_id, x])), items = S.routine;
   const n = items.filter(x => done.has(x.id)).length;
@@ -131,7 +132,8 @@ function renderCheckin() {
 
 function renderDash() {
   if (!S.admin || !S.dash) return;
-  const { day, checkins, ticks, error } = S.dash, members = S.members, items = S.routine;
+  const { day, checkins, ticks, error } = S.dash, items = S.routine;
+  const pm = new Set(S.apps.filter(a => a.status === 'approved').map(a => a.user_id)), members = S.members.filter(m => pm.has(m.id));
   const todays = checkins.filter(c => c.day === day), ids = new Set(todays.map(c => c.user_id));
   const byUser = new Map(); for (const c of checkins) { if (!byUser.has(c.user_id)) byUser.set(c.user_id, []); byUser.get(c.user_id).push(c.day); }
   const tickBy = new Map(); for (const x of ticks) { if (!tickBy.has(x.user_id)) tickBy.set(x.user_id, []); tickBy.get(x.user_id).push(x); }
@@ -141,7 +143,7 @@ function renderDash() {
   const comp = todays.length && items.length ? Math.round(ticks.length / (todays.length * items.length) * 100) : 0;
   const pct = members.length ? Math.round(todays.length / members.length * 100) : 0;
   $('#dash-stats').innerHTML = (error ? `<div><b>!</b><span>${esc(error)}</span></div>` : '') + [
-    [todays.length + ' / ' + members.length, `members checked in (${pct}%)`],
+    [todays.length + ' / ' + members.length, `private members checked in (${pct}%)`],
     [avg === null ? '–' : clock(new Date(2000, 0, 1, Math.floor(avg / 60), avg % 60)), 'average check-in time'],
     [comp + '%', 'of routine activities done'],
     [full, 'finished the whole routine'],
@@ -156,7 +158,7 @@ function renderDash() {
       <td>${tk.map(x => esc(x.title) + ' <span class="mute">' + clock(x.done_at) + '</span>').join('<br>') || '<span class="mute">None yet</span>'}</td><td>${streak(byUser.get(c.user_id) || [], day)}</td></tr>`;
   }).join('') : '<tr><td colspan="5" class="mute">Nobody has checked in on this day.</td></tr>'}</tbody>`;
   const miss = members.filter(m => !ids.has(m.id));
-  $('#dash-missing').textContent = miss.length ? miss.map(m => m.full_name || m.email || 'Member').join(', ') : 'Everyone checked in.';
+  $('#dash-missing').textContent = miss.length ? miss.map(m => m.full_name || m.email || 'Member').join(', ') : members.length ? 'Every private member checked in.' : 'No private members yet.';
   $('#l-routine').innerHTML = (S.routineAll || []).map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b> ${x.active ? '' : '<span class="tag">Off</span>'}<br><span class="small mute">Position ${esc(x.sort)}</span></span><span class="row"><button class="ghost sm" data-redit="${esc(x.id)}">Edit</button><button class="ghost sm" data-rdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No activities yet.</div>';
 }
 
