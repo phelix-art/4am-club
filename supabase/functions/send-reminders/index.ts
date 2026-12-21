@@ -25,7 +25,7 @@ Deno.serve(async () => {
   const { data: cfg } = await db.from("settings").select("timezone").eq("id", 1).maybeSingle();
   const now = clubNow(cfg?.timezone || "Africa/Accra");
 
-  const { data: items } = await db.from("routine_items").select("id,title,at_time").eq("active", true).not("at_time", "is", null);
+  const { data: items } = await db.from("routine_items").select("id,title,at_time,end_time").eq("active", true).not("at_time", "is", null);
   const due = (items ?? []).filter((i) => { const d = now.minutes - toMin(i.at_time); return d >= 0 && d < WINDOW_MIN; });
   if (!due.length) return Response.json({ sent: 0, due: 0 });
 
@@ -57,7 +57,7 @@ Deno.serve(async () => {
           privateJWK: vapid,
           subscription: s.subscription,
           message: {
-            payload: { title: item.title, body: `It's ${label(item.at_time)}. Time for ${item.title.toLowerCase()}.`, url: "/#checkin", tag: "4am-" + item.id },
+            payload: { title: item.title, body: item.end_time ? `${label(item.at_time)} – ${label(item.end_time)}. Time for ${item.title.toLowerCase()}.` : `It's ${label(item.at_time)}. Time for ${item.title.toLowerCase()}.`, url: "/#checkin", tag: "4am-" + item.id },
             adminContact: Deno.env.get("PUSH_CONTACT") ?? "https://github.com/phelix-art/4am-club",
             options: { ttl: 60 * WINDOW_MIN, urgency: "high" },
           },

@@ -44,7 +44,7 @@ Private membership needs only one paid merch order: when an admin marks an order
 Merch photos and the home page picture are stored in Supabase Storage. If your database was set up before photos were added, run `supabase/media.sql` once. Upload photos in **Admin → Merch** and **Admin → Settings → Home page picture**. Pictures are shrunk in the browser before upload.
 
 ### Routine times and reminders
-Each routine activity can have a time. Private members who turn reminders on get a phone or browser notification at that time, unless they've already ticked the activity. Setup, once:
+Each routine activity can have a start and end time (run `supabase/routine-end-time.sql` once for end times). Private members who turn reminders on get a phone or browser notification at that time, unless they've already ticked the activity. Setup, once:
 1. Run `supabase/reminders.sql` in the SQL Editor.
 2. On the site, open **Admin → Settings → Reminders** and press **Make notification keys**. Copy the private key it shows.
 3. In Supabase, open **Edge Functions → Secrets** and add a secret named `VAPID_PRIVATE_KEY` with that key as its value.

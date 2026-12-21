@@ -215,7 +215,8 @@
         <h3 id="fr-h">Add an activity</h3>
         <input type="hidden" id="fr-id">
         <label>Activity<input id="fr-title" required maxlength="80" placeholder="Exercise"></label>
-        <div class="grid2"><label>Time (reminder goes out then)<input id="fr-time" type="time"></label>
+        <div class="grid2"><label>Starts (reminder goes out then)<input id="fr-time" type="time"></label>
+        <label>Ends<input id="fr-end" type="time"></label>
         <label>Position (for activities with no time)<input id="fr-sort" type="number" step="1" value="10"></label></div>
         <label><input type="checkbox" id="fr-active" checked style="width:auto;min-height:0"> On the daily checklist</label>
         <div class="row"><button class="red" type="submit">Save activity</button><button class="ghost" type="button" id="fr-reset">New activity</button></div>
@@ -247,7 +248,7 @@
 </section>
 </main>
 
-<footer class="band"><div class="wrap"><span><img class="logo-d" src="/logo-dark.png" alt="4 AM"><img class="logo-l" src="/logo-light.png" alt="4 AM"></span><span>Payments by Mobile Money, confirmed by an admin. Sunrise photo by Jingwei Ke (CC0).</span></div></footer>
+<footer class="band"><div class="wrap"><span><img class="logo-d" src="/logo-dark.png" alt="4 AM"><img class="logo-l" src="/logo-light.png" alt="4 AM"></span><span>Payments by Mobile Money, confirmed by an admin.</span></div></footer>
 
 <div class="overlay" id="ov"><div class="panel" id="ov-body"></div></div>
 <div class="toast" id="toast" role="status"></div>

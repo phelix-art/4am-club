@@ -70,6 +70,7 @@ async function reload() {
 /* ---------- morning check-in ---------- */
 const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
 const hhmm = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+const span = x => x.at_time ? hhmm(x.at_time) + (x.end_time ? ' – ' + hhmm(x.end_time) : '') : '';
 const clock = t => t ? new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
 const tickSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function streak(days, from) {
@@ -123,7 +124,7 @@ function renderCheckin() {
     $('#ci-title').textContent = n === items.length && items.length ? 'Routine complete' : 'Checked in at ' + clock(mine.checked_in_at);
     main.innerHTML = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${n}"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
       <p class="small mute">${n} of ${items.length} done · checked in at ${clock(mine.checked_in_at)}</p>
-      <div class="tasks">${items.map(x => { const d = done.get(x.id); return `<button class="task${d ? ' done' : ''}" data-tick="${esc(x.id)}" aria-pressed="${!!d}"><span class="box">${tickSvg}</span><span class="t"><span class="nm">${esc(x.title)}</span>${x.at_time ? `<small class="at">${hhmm(x.at_time)}</small>` : ''}</span><time>${d ? 'Done ' + clock(d.done_at) : ''}</time></button>`; }).join('') || '<div class="empty">No routine set yet.</div>'}</div>`;
+      <div class="tasks">${items.map(x => { const d = done.get(x.id); return `<button class="task${d ? ' done' : ''}" data-tick="${esc(x.id)}" aria-pressed="${!!d}"><span class="box">${tickSvg}</span><span class="t"><span class="nm">${esc(x.title)}</span>${x.at_time ? `<small class="at">${span(x)}</small>` : ''}</span><time>${d ? 'Done ' + clock(d.done_at) : ''}</time></button>`; }).join('') || '<div class="empty">No routine set yet.</div>'}</div>`;
   }
   const days = S.myCheckins.map(c => c.day), st = streak(days, t), set = new Set(days);
   const last = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
@@ -166,7 +167,7 @@ function renderDash() {
   }).join('') : '<tr><td colspan="5" class="mute">Nobody has checked in on this day.</td></tr>'}</tbody>`;
   const miss = members.filter(m => !ids.has(m.id));
   $('#dash-missing').textContent = miss.length ? miss.map(m => m.full_name || m.email || 'Member').join(', ') : members.length ? 'Every private member checked in.' : 'No private members yet.';
-  $('#l-routine').innerHTML = (S.routineAll || []).map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b> ${x.active ? '' : '<span class="tag">Off</span>'}<br><span class="small mute">${x.at_time ? hhmm(x.at_time) : 'No time set'}</span></span><span class="row"><button class="ghost sm" data-redit="${esc(x.id)}">Edit</button><button class="ghost sm" data-rdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No activities yet.</div>';
+  $('#l-routine').innerHTML = (S.routineAll || []).map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b> ${x.active ? '' : '<span class="tag">Off</span>'}<br><span class="small mute">${x.at_time ? span(x) : 'No time set'}</span></span><span class="row"><button class="ghost sm" data-redit="${esc(x.id)}">Edit</button><button class="ghost sm" data-rdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No activities yet.</div>';
 }
 
 /* ---------- routing ---------- */
@@ -470,7 +471,8 @@ document.addEventListener('submit', async e => {
     if (await run(btn, () => sb.from('notices').insert({ title: $('#fn-title').value.trim(), body: $('#fn-body').value.trim() }), 'Notice posted')) { f.reset(); await reload(); }
   }
   if (f.id === 'f-routine') {
-    const id = $('#fr-id').value, row = { title: $('#fr-title').value.trim(), at_time: $('#fr-time').value || null, sort: Number($('#fr-sort').value) || 0, active: $('#fr-active').checked };
+    if ($('#fr-end').value && (!$('#fr-time').value || $('#fr-end').value <= $('#fr-time').value)) { toast('The end time must be after the start time'); return; }
+    const id = $('#fr-id').value, row = { title: $('#fr-title').value.trim(), at_time: $('#fr-time').value || null, end_time: $('#fr-end').value || null, sort: Number($('#fr-sort').value) || 0, active: $('#fr-active').checked };
     if (await run(btn, () => id ? sb.from('routine_items').update(row).eq('id', id) : sb.from('routine_items').insert(row), 'Activity saved')) { f.reset(); $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; await reload(); }
   }
   if (f.id === 'f-set') {
@@ -518,8 +520,8 @@ document.addEventListener('click', async e => {
   if (t.id === 'remind-off') remindOff(t);
   if (t.id === 'fs-make-keys') makeKeys(t);
   if (t.id === 'fs-copy-key') { try { await navigator.clipboard.writeText($('#fs-priv-key').value); toast('Copied'); } catch { $('#fs-priv-key').select(); toast('Select the key and copy it'); } }
-  if (d.redit) { const x = (S.routineAll || []).find(r => r.id === d.redit); if (!x) return; $('#fr-id').value = x.id; $('#fr-title').value = x.title; $('#fr-time').value = x.at_time ? String(x.at_time).slice(0, 5) : ''; $('#fr-sort').value = x.sort; $('#fr-active').checked = x.active; $('#fr-h').textContent = 'Edit activity'; $('#fr-title').focus(); }
-  if (t.id === 'fr-reset') { $('#f-routine').reset(); $('#fr-time').value = ''; $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; }
+  if (d.redit) { const x = (S.routineAll || []).find(r => r.id === d.redit); if (!x) return; $('#fr-id').value = x.id; $('#fr-title').value = x.title; $('#fr-time').value = x.at_time ? String(x.at_time).slice(0, 5) : ''; $('#fr-end').value = x.end_time ? String(x.end_time).slice(0, 5) : ''; $('#fr-sort').value = x.sort; $('#fr-active').checked = x.active; $('#fr-h').textContent = 'Edit activity'; $('#fr-title').focus(); }
+  if (t.id === 'fr-reset') { $('#f-routine').reset(); $('#fr-time').value = ''; $('#fr-end').value = ''; $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; }
   if (d.rdel && await run(t, () => sb.from('routine_items').delete().eq('id', d.rdel), 'Activity deleted')) await reload();
   if (t.closest('#asub') && d.a) { S.aTab = d.a; $$('#asub button').forEach(b => b.classList.toggle('on', b === t)); $$('.apane').forEach(p => p.classList.toggle('on', p.id === 'a-' + d.a)); if (d.a === 'settings') fillSettings(); }
   if ((d.oconf || d.ocan) && await run(t, () => sb.from('orders').update({ status: d.oconf ? 'confirmed' : 'cancelled' }).eq('id', d.oconf || d.ocan))) await reload();

@@ -431,3 +431,9 @@ create table if not exists public.reminder_log (
 alter table public.reminder_log enable row level security;
 
 grant all on public.push_subscriptions, public.reminder_log to service_role;
+
+
+-- ====================================================================
+-- 4 AM club: an end time for each routine activity (for example Prayer 4:00 to 4:30).
+-- Paste into Supabase > SQL Editor and press Run. Safe to run more than once.
+alter table public.routine_items add column if not exists end_time time;
