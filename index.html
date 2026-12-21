@@ -6,6 +6,11 @@
 <title>4 AM club</title>
 <meta name="description" content="Join the 4 AM club: community, merch, private membership and a daily devotional.">
 <link rel="icon" type="image/png" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="4 AM">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -210,7 +215,8 @@
         <h3 id="fr-h">Add an activity</h3>
         <input type="hidden" id="fr-id">
         <label>Activity<input id="fr-title" required maxlength="80" placeholder="Exercise"></label>
-        <label>Position in the list<input id="fr-sort" type="number" step="1" value="10"></label>
+        <div class="grid2"><label>Time (reminder goes out then)<input id="fr-time" type="time"></label>
+        <label>Position (for activities with no time)<input id="fr-sort" type="number" step="1" value="10"></label></div>
         <label><input type="checkbox" id="fr-active" checked style="width:auto;min-height:0"> On the daily checklist</label>
         <div class="row"><button class="red" type="submit">Save activity</button><button class="ghost" type="button" id="fr-reset">New activity</button></div>
         <p class="small mute" style="margin-top:10px">Changes apply from the next tick. Past logs keep the name the activity had when it was ticked.</p>
@@ -231,6 +237,9 @@
         <h3 style="margin-top:10px">Home page picture</h3>
         <div class="imgfield"><div class="thumb wide" id="fs-thumb"><span>Default sunrise</span></div><div><label>Upload your own (JPG, PNG or WebP)<input id="fs-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="ghost sm" id="fs-noimg">Use the default sunrise</button></div></div>
         <input type="hidden" id="fs-img">
+        <h3 style="margin-top:10px">Reminders</h3>
+        <label>Club time zone (routine times use it)<select id="fs-tz"></select></label>
+        <div id="fs-keys"></div>
         <button class="red" type="submit">Save settings</button>
       </form>
     </div>

@@ -43,6 +43,15 @@ Private membership needs only one paid merch order: when an admin marks an order
 ### Photos
 Merch photos and the home page picture are stored in Supabase Storage. If your database was set up before photos were added, run `supabase/media.sql` once. Upload photos in **Admin → Merch** and **Admin → Settings → Home page picture**. Pictures are shrunk in the browser before upload.
 
+### Routine times and reminders
+Each routine activity can have a time. Private members who turn reminders on get a phone or browser notification at that time, unless they've already ticked the activity. Setup, once:
+1. Run `supabase/reminders.sql` in the SQL Editor.
+2. On the site, open **Admin → Settings → Reminders** and press **Make notification keys**. Copy the private key it shows.
+3. In Supabase, open **Edge Functions → Secrets** and add a secret named `VAPID_PRIVATE_KEY` with that key as its value.
+4. In Supabase, open **Edge Functions → Deploy a new function → Via editor**. Name it `send-reminders`, paste in `supabase/functions/send-reminders/index.ts`, and deploy. Then open the function's **Details** and turn off **Verify JWT** (it needs no login, and it never sends a reminder twice).
+5. Open `supabase/reminders-schedule.sql`, put your project ref where it says, and run it in the SQL Editor. It calls the function every minute.
+6. Set times in **Admin → Routine**. Members turn reminders on from the **Morning check-in** page. On iPhone they first add the site to their Home Screen (Share → Add to Home Screen) and open it from there, because that's the only way iPhones allow web notifications.
+
 ### 5. Fill in the club's details
 In **Admin → Settings**, add the WhatsApp community link, the private group link, and your Mobile Money number and name. Then replace the sample merch and post devotions.
 

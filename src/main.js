@@ -69,6 +69,7 @@ async function reload() {
 
 /* ---------- morning check-in ---------- */
 const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
+const hhmm = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
 const clock = t => t ? new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
 const tickSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function streak(days, from) {
@@ -81,7 +82,7 @@ async function fetchAll(q) {
   for (let i = 0; ; i += 1000) { const r = await q().range(i, i + 999); if (r.error) throw r.error; out.push(...r.data); if (r.data.length < 1000) return out; }
 }
 async function loadRoutine() {
-  const r = await sb.from('routine_items').select('*').order('sort').order('created_at');
+  const r = await sb.from('routine_items').select('*').order('at_time', { nullsFirst: false }).order('sort').order('created_at');
   S.routineAll = r.data || []; S.routine = S.routineAll.filter(x => x.active);
 }
 async function loadMyCheckins() {
@@ -122,7 +123,7 @@ function renderCheckin() {
     $('#ci-title').textContent = n === items.length && items.length ? 'Routine complete' : 'Checked in at ' + clock(mine.checked_in_at);
     main.innerHTML = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${n}"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
       <p class="small mute">${n} of ${items.length} done · checked in at ${clock(mine.checked_in_at)}</p>
-      <div class="tasks">${items.map(x => { const d = done.get(x.id); return `<button class="task${d ? ' done' : ''}" data-tick="${esc(x.id)}" aria-pressed="${!!d}"><span class="box">${tickSvg}</span><span class="t">${esc(x.title)}</span><time>${d ? clock(d.done_at) : ''}</time></button>`; }).join('') || '<div class="empty">No routine set yet.</div>'}</div>`;
+      <div class="tasks">${items.map(x => { const d = done.get(x.id); return `<button class="task${d ? ' done' : ''}" data-tick="${esc(x.id)}" aria-pressed="${!!d}"><span class="box">${tickSvg}</span><span class="t"><span class="nm">${esc(x.title)}</span>${x.at_time ? `<small class="at">${hhmm(x.at_time)}</small>` : ''}</span><time>${d ? 'Done ' + clock(d.done_at) : ''}</time></button>`; }).join('') || '<div class="empty">No routine set yet.</div>'}</div>`;
   }
   const days = S.myCheckins.map(c => c.day), st = streak(days, t), set = new Set(days);
   const last = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
@@ -131,7 +132,9 @@ function renderCheckin() {
   side.innerHTML = `<h3>Your streak</h3><div class="big">${st} day${st === 1 ? '' : 's'}</div>
     <div class="dots" aria-label="Last 14 days">${last.map(d => `<span class="${set.has(d) ? 'y' : d === t ? 'p' : ''}" title="${esc(niceDate(d))}${set.has(d) ? ': checked in' : ''}"></span>`).join('')}</div>
     <p class="small mute">Last 14 days. Red means checked in.</p>
-    ${am !== null ? `<p>Usual check-in time: <b>${clock(new Date(2000, 0, 1, Math.floor(am / 60), am % 60))}</b></p>` : ''}`;
+    ${am !== null ? `<p>Usual check-in time: <b>${clock(new Date(2000, 0, 1, Math.floor(am / 60), am % 60))}</b></p>` : ''}
+    <div class="remind" id="remind"></div>`;
+  renderRemind();
 }
 
 function renderDash() {
@@ -163,7 +166,7 @@ function renderDash() {
   }).join('') : '<tr><td colspan="5" class="mute">Nobody has checked in on this day.</td></tr>'}</tbody>`;
   const miss = members.filter(m => !ids.has(m.id));
   $('#dash-missing').textContent = miss.length ? miss.map(m => m.full_name || m.email || 'Member').join(', ') : members.length ? 'Every private member checked in.' : 'No private members yet.';
-  $('#l-routine').innerHTML = (S.routineAll || []).map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b> ${x.active ? '' : '<span class="tag">Off</span>'}<br><span class="small mute">Position ${esc(x.sort)}</span></span><span class="row"><button class="ghost sm" data-redit="${esc(x.id)}">Edit</button><button class="ghost sm" data-rdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No activities yet.</div>';
+  $('#l-routine').innerHTML = (S.routineAll || []).map(x => `<div class="row panel" style="margin-bottom:8px;justify-content:space-between"><span><b>${esc(x.title)}</b> ${x.active ? '' : '<span class="tag">Off</span>'}<br><span class="small mute">${x.at_time ? hhmm(x.at_time) : 'No time set'}</span></span><span class="row"><button class="ghost sm" data-redit="${esc(x.id)}">Edit</button><button class="ghost sm" data-rdel="${esc(x.id)}">Delete</button></span></div>`).join('') || '<div class="empty">No activities yet.</div>';
 }
 
 /* ---------- routing ---------- */
@@ -315,7 +318,7 @@ function renderAdmin() {
 }
 function fillSettings() {
   const c = S.cfg, set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v ?? ''; };
-  set('#fs-comm', c.community_link); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link); $('#fs-img').value = c.hero_image_url || ''; if (!$('#fs-file').files.length) setThumb('#fs-thumb', c.hero_image_url, 'Default sunrise');
+  set('#fs-comm', c.community_link); set('#fs-momo', c.momo); set('#fs-momoname', c.momo_name); set('#fs-paynote', c.pay_note); set('#fs-priv', S.privSettings.private_link); fillTz(c.timezone); renderKeys(); $('#fs-img').value = c.hero_image_url || ''; if (!$('#fs-file').files.length) setThumb('#fs-thumb', c.hero_image_url, 'Default sunrise');
 }
 function renderAll() { renderHero(); renderWho(); renderSteps(); renderAcct(); renderNotes(); renderShop(); renderMembership(); renderDevo(); renderCheckin(); renderAdmin(); renderDash(); if (S.aTab === 'settings') fillSettings(); route(); }
 
@@ -348,6 +351,72 @@ function setThumb(id, url, empty) {
 }
 for (const [inp, thumb] of [['#fm-file', '#fm-thumb'], ['#fs-file', '#fs-thumb']]) {
   $(inp).addEventListener('change', e => { const f = e.target.files[0]; if (f) { const t = $(thumb); t.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; t.classList.add('has'); } });
+}
+
+/* ---------- reminders ---------- */
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64u = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let swReg = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(r => { swReg = r; renderRemind(); }).catch(() => { });
+async function currentSub() { try { return swReg ? await swReg.pushManager.getSubscription() : null; } catch { return null; } }
+async function renderRemind() {
+  const el = $('#remind'); if (!el) return;
+  const timed = S.routine.filter(x => x.at_time).length;
+  let html = '<h3>Reminders</h3>';
+  if (!timed) html += '<p class="small mute">No activity has a time yet, so there is nothing to remind you about.</p>';
+  else if (!S.cfg.vapid_public_key) html += '<p class="small mute">Reminders aren\'t switched on for the club yet.</p>';
+  else if (isIOS && !standalone) html += '<p class="small">On iPhone, first tap <b>Share</b>, then <b>Add to Home Screen</b>, and open 4 AM from your home screen. Then you can turn reminders on here.</p>';
+  else if (!pushOk()) html += '<p class="small mute">This browser can\'t show reminders. Try Chrome, Edge, Firefox or Safari.</p>';
+  else if (Notification.permission === 'denied') html += '<p class="small mute">Notifications are blocked for this site. Allow them in your browser settings, then refresh.</p>';
+  else {
+    const sub = await currentSub();
+    html += sub ? `<p class="small">You'll get a notification at the time of each activity you haven't ticked yet.</p><button class="ghost sm" id="remind-off">Turn off reminders</button>`
+      : `<p class="small">Get a notification on this device when it's time for each activity.</p><button class="red sm" id="remind-on">Turn on reminders</button>`;
+  }
+  el.innerHTML = html;
+}
+async function remindOn(btn) {
+  btn.disabled = true;
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications weren\'t allowed');
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(S.cfg.vapid_public_key) });
+    const r = await sb.from('push_subscriptions').upsert({ endpoint: sub.endpoint, user_id: S.session.user.id, subscription: sub.toJSON() });
+    if (r.error) throw r.error;
+    toast('Reminders are on for this device');
+  } catch (e) { toast(errMsg(e)); }
+  renderRemind();
+}
+async function remindOff(btn) {
+  btn.disabled = true;
+  const sub = await currentSub();
+  if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe().catch(() => { }); }
+  toast('Reminders are off for this device'); renderRemind();
+}
+const ZONES = ['Africa/Accra', 'Africa/Lagos', 'Africa/Nairobi', 'Africa/Johannesburg', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Toronto', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Australia/Sydney', 'UTC'];
+function fillTz(tz) { const sel = $('#fs-tz'), z = tz || 'Africa/Accra'; const list = ZONES.includes(z) ? ZONES : [z, ...ZONES]; if (document.activeElement !== sel) { sel.innerHTML = list.map(x => `<option${x === z ? ' selected' : ''}>${esc(x)}</option>`).join(''); } }
+function renderKeys(priv) {
+  const el = $('#fs-keys'); const has = !!S.cfg.vapid_public_key;
+  el.innerHTML = priv ? `<div class="panel keybox"><p><b>Copy this private key now.</b> It's shown only once. In Supabase, open <b>Edge Functions → Secrets</b>, add a secret named <code>VAPID_PRIVATE_KEY</code>, and paste this as its value. Don't share it anywhere else.</p><textarea id="fs-priv-key" readonly rows="4">${esc(priv)}</textarea><button type="button" class="ghost sm" id="fs-copy-key">Copy key</button></div>`
+    : has ? '<p class="small mute">Notification keys are set up. Making new keys switches off reminders on every device until members turn them on again.</p><button type="button" class="ghost sm" id="fs-make-keys">Make new notification keys</button>'
+    : '<p class="small mute">To send reminders, the club needs notification keys. This makes them in your browser.</p><button type="button" class="ghost sm" id="fs-make-keys">Make notification keys</button>';
+}
+async function makeKeys(btn) {
+  if (S.cfg.vapid_public_key && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to replace the keys'; return; }
+  btn.disabled = true;
+  try {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+    const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const priv = JSON.stringify({ kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d });
+    const r = await sb.from('settings').update({ vapid_public_key: pub }).eq('id', 1);
+    if (r.error) throw r.error;
+    S.cfg = { ...S.cfg, vapid_public_key: pub };
+    renderKeys(priv); toast('Keys made. Copy the private key into Supabase.');
+  } catch (e) { toast(errMsg(e)); btn.disabled = false; }
 }
 
 /* ---------- actions ---------- */
@@ -401,13 +470,13 @@ document.addEventListener('submit', async e => {
     if (await run(btn, () => sb.from('notices').insert({ title: $('#fn-title').value.trim(), body: $('#fn-body').value.trim() }), 'Notice posted')) { f.reset(); await reload(); }
   }
   if (f.id === 'f-routine') {
-    const id = $('#fr-id').value, row = { title: $('#fr-title').value.trim(), sort: Number($('#fr-sort').value) || 0, active: $('#fr-active').checked };
+    const id = $('#fr-id').value, row = { title: $('#fr-title').value.trim(), at_time: $('#fr-time').value || null, sort: Number($('#fr-sort').value) || 0, active: $('#fr-active').checked };
     if (await run(btn, () => id ? sb.from('routine_items').update(row).eq('id', id) : sb.from('routine_items').insert(row), 'Activity saved')) { f.reset(); $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; await reload(); }
   }
   if (f.id === 'f-set') {
     const ok = await run(btn, async () => {
       const hf = $('#fs-file').files[0]; let hero = $('#fs-img').value; if (hf) hero = await uploadImage(hf, 'home');
-      const a = await sb.from('settings').update({ hero_image_url: hero, community_link: $('#fs-comm').value.trim(), momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
+      const a = await sb.from('settings').update({ timezone: $('#fs-tz').value || 'Africa/Accra', hero_image_url: hero, community_link: $('#fs-comm').value.trim(), momo: $('#fs-momo').value.trim(), momo_name: $('#fs-momoname').value.trim(), pay_note: $('#fs-paynote').value.trim() }).eq('id', 1);
       if (a.error) return a;
       return sb.from('private_settings').update({ private_link: $('#fs-priv').value.trim() }).eq('id', 1);
     }, 'Settings saved');
@@ -445,8 +514,12 @@ document.addEventListener('click', async e => {
     if (await run(t, () => sb.rpc('tick_item', { p_day: today(), p_item: d.tick, p_done: on }))) { await loadMyCheckins(); renderCheckin(); $('[data-tick="' + CSS.escape(d.tick) + '"]')?.focus(); }
   }
   if (t.id === 'dash-refresh') loadDash();
-  if (d.redit) { const x = (S.routineAll || []).find(r => r.id === d.redit); if (!x) return; $('#fr-id').value = x.id; $('#fr-title').value = x.title; $('#fr-sort').value = x.sort; $('#fr-active').checked = x.active; $('#fr-h').textContent = 'Edit activity'; $('#fr-title').focus(); }
-  if (t.id === 'fr-reset') { $('#f-routine').reset(); $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; }
+  if (t.id === 'remind-on') remindOn(t);
+  if (t.id === 'remind-off') remindOff(t);
+  if (t.id === 'fs-make-keys') makeKeys(t);
+  if (t.id === 'fs-copy-key') { try { await navigator.clipboard.writeText($('#fs-priv-key').value); toast('Copied'); } catch { $('#fs-priv-key').select(); toast('Select the key and copy it'); } }
+  if (d.redit) { const x = (S.routineAll || []).find(r => r.id === d.redit); if (!x) return; $('#fr-id').value = x.id; $('#fr-title').value = x.title; $('#fr-time').value = x.at_time ? String(x.at_time).slice(0, 5) : ''; $('#fr-sort').value = x.sort; $('#fr-active').checked = x.active; $('#fr-h').textContent = 'Edit activity'; $('#fr-title').focus(); }
+  if (t.id === 'fr-reset') { $('#f-routine').reset(); $('#fr-time').value = ''; $('#fr-id').value = ''; $('#fr-h').textContent = 'Add an activity'; }
   if (d.rdel && await run(t, () => sb.from('routine_items').delete().eq('id', d.rdel), 'Activity deleted')) await reload();
   if (t.closest('#asub') && d.a) { S.aTab = d.a; $$('#asub button').forEach(b => b.classList.toggle('on', b === t)); $$('.apane').forEach(p => p.classList.toggle('on', p.id === 'a-' + d.a)); if (d.a === 'settings') fillSettings(); }
   if ((d.oconf || d.ocan) && await run(t, () => sb.from('orders').update({ status: d.oconf ? 'confirmed' : 'cancelled' }).eq('id', d.oconf || d.ocan))) await reload();
