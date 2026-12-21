@@ -228,12 +228,6 @@ select * from (values
 ) v(name, price, kind, color, sizes, description, sort)
 where not exists (select 1 from public.merch);
 
-insert into public.devotions (day, title, ref, verse, body, prayer) values
-  (current_date, 'Morning belongs to God', 'Psalm 5:3',
-   'In the morning, Lord, you hear my voice; in the morning I lay my requests before you and wait expectantly.',
-   E'David made a habit of meeting God before the day met him. Before the noise, the messages and the to-do list, he brought his requests and then did something harder: he waited, expecting an answer.\n\nRising early is not about earning favour. It is about giving God the first and clearest part of the day, while the mind is still quiet. Today, before you check your phone, bring one honest request to Him, and watch for how He answers through the day.',
-   'Lord, You hear me in the morning. I give You the first hour of this day. Help me to wait on You with expectation and not with worry. Amen.')
-on conflict (day) do nothing;
 
 
 -- ====================================================================

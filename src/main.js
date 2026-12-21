@@ -284,9 +284,9 @@ function renderMembership() {
 
 function renderDevo() {
   const d = S.devos, t = today();
-  const pick = d.find(x => x.day === S.devoSel) || d.find(x => x.day === t) || d.find(x => x.day < t) || d[d.length - 1];
+  const pick = d.find(x => x.day === S.devoSel) || d.find(x => x.day === t);
   const el = $('#devo');
-  if (!pick) el.innerHTML = '<h2>Daily devotion</h2><div class="empty">Today\'s devotion hasn\'t been posted yet.</div>';
+  if (!pick) el.innerHTML = '<p class="mute">' + esc(niceDate(t)) + '</p><h2>Daily devotion</h2><div class="empty">Today\'s devotion hasn\'t been posted yet. Check back soon.</div>';
   else el.innerHTML = `<p class="mute">${esc(niceDate(pick.day))}${pick.day === t ? ' · Today' : ''}</p><h1>${esc(pick.title)}</h1>
     ${pick.verse || pick.ref ? `<blockquote>${esc(pick.verse)}<cite>${esc(pick.ref)}</cite></blockquote>` : ''}
     <div class="body">${esc(pick.body)}</div>${pick.prayer ? `<h3 style="margin-top:24px">Prayer</h3><p class="body">${esc(pick.prayer)}</p>` : ''}`;
